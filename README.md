@@ -34,7 +34,6 @@ A companion app, **WinIsland Settings**, customises everything and applies chang
   </tr>
   <tr>
     <td align="center"><img src="docs/screenshots/split-timer.png" alt="Split island with timer" /><br /><sub><b>Split island</b>: music + timer bubble</sub></td>
-    <td align="center"><img src="docs/screenshots/volume-hud.png" alt="Volume HUD" /><br /><sub><b>Volume HUD</b> replaces the Windows flyout</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="docs/screenshots/call.png" alt="Call activity" /><br /><sub><b>Call</b> with live mic waveform</sub></td>
