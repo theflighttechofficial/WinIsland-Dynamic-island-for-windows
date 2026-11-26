@@ -1,0 +1,34 @@
+
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WinIsland.Core", "src\WinIsland.Core\WinIsland.Core.csproj", "{B95E1EC3-2B60-4B9B-BEE4-B9ECE0A4B43A}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WinIsland", "src\WinIsland\WinIsland.csproj", "{4F1C2A7E-6B0D-4C3E-9A51-7D2E8B9C0A11}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WinIsland.Settings", "src\WinIsland.Settings\WinIsland.Settings.csproj", "{8E3D5B21-2C4F-4A6B-B7D8-1F0E9C3A5B22}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{B95E1EC3-2B60-4B9B-BEE4-B9ECE0A4B43A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B95E1EC3-2B60-4B9B-BEE4-B9ECE0A4B43A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B95E1EC3-2B60-4B9B-BEE4-B9ECE0A4B43A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B95E1EC3-2B60-4B9B-BEE4-B9ECE0A4B43A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4F1C2A7E-6B0D-4C3E-9A51-7D2E8B9C0A11}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4F1C2A7E-6B0D-4C3E-9A51-7D2E8B9C0A11}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4F1C2A7E-6B0D-4C3E-9A51-7D2E8B9C0A11}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4F1C2A7E-6B0D-4C3E-9A51-7D2E8B9C0A11}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8E3D5B21-2C4F-4A6B-B7D8-1F0E9C3A5B22}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8E3D5B21-2C4F-4A6B-B7D8-1F0E9C3A5B22}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8E3D5B21-2C4F-4A6B-B7D8-1F0E9C3A5B22}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8E3D5B21-2C4F-4A6B-B7D8-1F0E9C3A5B22}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

@@ -1,0 +1,878 @@
+<Window x:Class="WinIsland.IslandWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:WinIsland.Controls"
+        Title="WinIsland"
+        Width="700" Height="320" Left="-20000" Top="-20000"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        Topmost="True" ShowInTaskbar="False" ResizeMode="NoResize" ShowActivated="False"
+        Focusable="False" AllowDrop="True" UseLayoutRounding="True"
+        Foreground="White"
+        TextOptions.TextRenderingMode="Grayscale" TextOptions.TextFormattingMode="Ideal">
+
+    <Window.Resources>
+        <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+        <SolidColorBrush x:Key="Dim" Color="#8E8E93"/>
+        <SolidColorBrush x:Key="Orange" Color="#FF9F0A"/>
+        <SolidColorBrush x:Key="Green" Color="#30D158"/>
+        <SolidColorBrush x:Key="Red" Color="#FF453A"/>
+        <SolidColorBrush x:Key="Glass" Color="#2AFFFFFF"/>
+        <SolidColorBrush x:Key="Indigo" Color="#7D7AFF"/>
+        <SolidColorBrush x:Key="Blue" Color="#0A84FF"/>
+
+        <Style x:Key="Icon" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource IconFont}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="TextAlignment" Value="Center"/>
+        </Style>
+
+        <Style x:Key="Title" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+
+        <Style x:Key="Sub" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="{StaticResource Dim}"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+
+        <!-- Round glass button (timer controls, etc.) -->
+        <Style x:Key="RoundButton" TargetType="Button">
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Background" Value="{StaticResource Glass}"/>
+            <Setter Property="Width" Value="44"/>
+            <Setter Property="Height" Value="44"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="FontFamily" Value="{StaticResource IconFont}"/>
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
+            <Setter Property="RenderTransform">
+                <Setter.Value>
+                    <ScaleTransform/>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Ellipse x:Name="Bg" Fill="{TemplateBinding Background}"/>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Opacity" Value="0.75"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter Property="RenderTransform">
+                                    <Setter.Value>
+                                        <ScaleTransform ScaleX="0.9" ScaleY="0.9"/>
+                                    </Setter.Value>
+                                </Setter>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Borderless icon button (media controls) -->
+        <Style x:Key="IconButton" TargetType="Button">
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="FontFamily" Value="{StaticResource IconFont}"/>
+            <Setter Property="FontSize" Value="20"/>
+            <Setter Property="Width" Value="44"/>
+            <Setter Property="Height" Value="38"/>
+            <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
+            <Setter Property="RenderTransform">
+                <Setter.Value>
+                    <ScaleTransform/>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bg" Background="{TemplateBinding Background}" CornerRadius="12">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="#1FFFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter Property="RenderTransform">
+                                    <Setter.Value>
+                                        <ScaleTransform ScaleX="0.88" ScaleY="0.88"/>
+                                    </Setter.Value>
+                                </Setter>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Pill chip (quick actions on the home page) -->
+        <Style x:Key="Chip" TargetType="Button">
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Background" Value="#22FFFFFF"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Padding" Value="11,0"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bg" Background="{TemplateBinding Background}" CornerRadius="15" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="#3AFFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="#55FFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="Layer" TargetType="Grid">
+            <Setter Property="Visibility" Value="Collapsed"/>
+            <Setter Property="Opacity" Value="0"/>
+            <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
+            <Setter Property="RenderTransform">
+                <Setter.Value>
+                    <ScaleTransform/>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Canvas x:Name="Stage" ClipToBounds="False">
+
+        <!-- Notch "shoulders": concave fillets that blend the island into the top edge (Notch style only) -->
+        <Path x:Name="EarLeft" Width="10" Height="10" Visibility="Collapsed" Fill="Black"
+              Data="M0,0 L10,0 L10,10 A10,10 0 0 0 0,0 Z"/>
+        <Path x:Name="EarRight" Width="10" Height="10" Visibility="Collapsed" Fill="Black"
+              Data="M10,0 L0,0 L0,10 A10,10 0 0 1 10,0 Z"/>
+
+        <Border x:Name="Island" Background="Transparent" Width="126" Height="36"
+                Cursor="Hand" AllowDrop="True" ClipToBounds="False">
+          <Grid>
+            <!-- Music "colour dance": album-coloured glow that breathes with the beat -->
+            <Path x:Name="IslandGlow" IsHitTestVisible="False" Opacity="0" Visibility="Collapsed">
+                <Path.Effect>
+                    <BlurEffect Radius="18" KernelType="Gaussian" RenderingBias="Performance"/>
+                </Path.Effect>
+            </Path>
+
+            <!-- The island itself: an Apple-style continuous-corner shape rebuilt every frame -->
+            <Path x:Name="IslandShape" Fill="Black" IsHitTestVisible="False">
+                <Path.Effect>
+                    <DropShadowEffect BlurRadius="22" ShadowDepth="3" Direction="270" Opacity="0.45" Color="Black"/>
+                </Path.Effect>
+            </Path>
+
+            <Canvas x:Name="IslandContent">
+
+                <!-- ===================== IDLE ===================== -->
+                <Grid x:Name="LayerIdle" Style="{StaticResource Layer}">
+                    <TextBlock x:Name="IdleText" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Center"
+                               VerticalAlignment="Center" Foreground="#E6FFFFFF"/>
+                    <StackPanel x:Name="IdleBattery" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
+                        <TextBlock x:Name="IdleBatteryText" FontSize="12" FontWeight="SemiBold" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                        <c:BatteryGlyph x:Name="IdleBatteryGlyph" Width="24" Height="11.5" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <!-- Taskbar hidden: time left, battery or weather right (the island stands in for the taskbar clock) -->
+                    <Grid x:Name="IdleDual" Visibility="Collapsed">
+                        <TextBlock x:Name="IdleDualTime" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="15,0,0,0"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,13,0">
+                            <TextBlock x:Name="IdleDualText" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <c:BatteryGlyph x:Name="IdleDualBattery" Width="23" Height="11" Margin="5,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+
+                <!-- ===================== COMPACT: MEDIA ===================== -->
+                <Grid x:Name="LayerCompactMedia" Style="{StaticResource Layer}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Border x:Name="CmArt" Width="24" Height="24" CornerRadius="6" Background="#333" Margin="7,0,10,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="CmArtGlyph" Style="{StaticResource Icon}" Text="&#xEC4F;" FontSize="12"/>
+                    </Border>
+                    <!-- Scrolling "title   artist" (iOS-style marquee) -->
+                    <c:MarqueeText x:Name="CmMarquee" Grid.Column="1" TextSize="13.5" VerticalAlignment="Center"/>
+                    <c:Visualizer x:Name="CmViz" Grid.Column="2" Width="22" Height="16" Margin="10,0,12,0" VerticalAlignment="Center"/>
+                </Grid>
+
+                <!-- ===================== COMPACT: TIMER ===================== -->
+                <Grid x:Name="LayerCompactTimer" Style="{StaticResource Layer}">
+                    <TextBlock Style="{StaticResource Icon}" Text="&#xE823;" FontSize="15" Foreground="{StaticResource Orange}"
+                               HorizontalAlignment="Left" Margin="12,0,0,0"/>
+                    <c:RollingText x:Name="CtText" TextSize="15" TextWeight="SemiBold" Brush="{StaticResource Orange}" CountsDown="True"
+                                   HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,15,0"/>
+                </Grid>
+
+                <!-- ===================== COMPACT: STOPWATCH ===================== -->
+                <Grid x:Name="LayerCompactStopwatch" Style="{StaticResource Layer}">
+                    <TextBlock Style="{StaticResource Icon}" Text="&#xE916;" FontSize="15" Foreground="{StaticResource Orange}"
+                               HorizontalAlignment="Left" Margin="12,0,0,0"/>
+                    <c:RollingText x:Name="CsText" TextSize="15" TextWeight="SemiBold" Brush="{StaticResource Orange}"
+                                   HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,15,0"/>
+                </Grid>
+
+                <!-- ===================== COMPACT: SHELF ===================== -->
+                <Grid x:Name="LayerCompactShelf" Style="{StaticResource Layer}">
+                    <TextBlock x:Name="CshIcon" Style="{StaticResource Icon}" Text="&#xE8B7;" FontSize="15"
+                               HorizontalAlignment="Left" Margin="12,0,0,0"/>
+                    <TextBlock x:Name="CshText" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Right"
+                               VerticalAlignment="Center" Margin="0,0,14,0"/>
+                </Grid>
+
+                <!-- ===================== HUD (volume / brightness) ===================== -->
+                <Grid x:Name="LayerHud" Style="{StaticResource Layer}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="40"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="46"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="HudIcon" Style="{StaticResource Icon}" FontSize="15" Text="&#xE767;" Margin="6,0,0,0"/>
+                    <c:BarSlider x:Name="HudBar" Grid.Column="1" Height="10" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                    <c:RollingText x:Name="HudText" Grid.Column="2" TextSize="13" TextWeight="SemiBold" HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" Margin="0,0,4,0"/>
+                </Grid>
+
+                <!-- ===================== ALERT (compact) ===================== -->
+                <Grid x:Name="LayerAlertCompact" Style="{StaticResource Layer}">
+                    <Grid Margin="12,0,14,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock x:Name="AcGlyph" Style="{StaticResource Icon}" FontSize="15" Margin="0,0,8,0"/>
+                            <Border x:Name="AcImage" Width="22" Height="22" CornerRadius="6" Margin="0,0,8,0" Visibility="Collapsed"/>
+                            <TextBlock x:Name="AcTitle" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis" MaxWidth="190"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock x:Name="AcAccessory" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <c:BatteryGlyph x:Name="AcBattery" Width="25" Height="12" Margin="6,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+
+                <!-- ===================== ALERT (large) ===================== -->
+                <Grid x:Name="LayerAlertLarge" Style="{StaticResource Layer}">
+                    <Grid Margin="16,0,16,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid Width="46" Height="46" VerticalAlignment="Center">
+                            <Ellipse x:Name="AlIconBg" Fill="#2AFFFFFF"/>
+                            <TextBlock x:Name="AlGlyph" Style="{StaticResource Icon}" FontSize="20"/>
+                            <Border x:Name="AlImage" CornerRadius="12" Visibility="Collapsed"/>
+                            <c:BatteryGlyph x:Name="AlBattery" Width="28" Height="13" Visibility="Collapsed"/>
+                        </Grid>
+                        <StackPanel Grid.Column="1" Margin="12,0,8,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="AlTitle" Style="{StaticResource Title}"/>
+                            <TextBlock x:Name="AlSubtitle" Style="{StaticResource Sub}" Margin="0,2,0,0"/>
+                        </StackPanel>
+                        <Button x:Name="AlAction" Grid.Column="2" Style="{StaticResource Chip}" Margin="0" Visibility="Collapsed"
+                                Background="{StaticResource Orange}" Click="AlAction_Click"/>
+                    </Grid>
+                </Grid>
+
+                <!-- ===================== EXPANDED: MEDIA ===================== -->
+                <Grid x:Name="LayerExpMedia" Style="{StaticResource Layer}">
+                    <Grid Margin="22,20,22,22">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border x:Name="EmArt" Width="62" Height="62" CornerRadius="14" Background="#333">
+                                <TextBlock x:Name="EmArtGlyph" Style="{StaticResource Icon}" Text="&#xEC4F;" FontSize="24"/>
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="14,0,10,0" VerticalAlignment="Center">
+                                <TextBlock x:Name="EmSource" FontSize="11" Foreground="{StaticResource Dim}" Margin="0,0,0,2"/>
+                                <c:MarqueeText x:Name="EmMarquee" TextSize="16.5"/>
+                                <TextBlock x:Name="EmArtist" FontSize="13.5" Foreground="{StaticResource Dim}" TextTrimming="CharacterEllipsis" Margin="0,1,0,0"/>
+                            </StackPanel>
+                            <c:Visualizer x:Name="EmViz" Grid.Column="2" Width="26" Height="22" VerticalAlignment="Center"/>
+                        </Grid>
+                        <Grid Grid.Row="1" Margin="0,16,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="42"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="42"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="EmElapsed" FontSize="11" Foreground="{StaticResource Dim}" VerticalAlignment="Center"/>
+                            <c:BarSlider x:Name="EmProgress" Grid.Column="1" Height="14" IsInteractive="True"/>
+                            <TextBlock x:Name="EmRemaining" Grid.Column="2" FontSize="11" Foreground="{StaticResource Dim}"
+                                       HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                        </Grid>
+                        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,6,0,0">
+                            <Button Style="{StaticResource IconButton}" Content="&#xE892;" Click="MediaPrev_Click"/>
+                            <Button x:Name="EmPlay" Style="{StaticResource IconButton}" Content="&#xE769;" FontSize="26" Width="58" Margin="18,0" Click="MediaPlay_Click"/>
+                            <Button Style="{StaticResource IconButton}" Content="&#xE893;" Click="MediaNext_Click"/>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+
+                <!-- ===================== EXPANDED: TIMER ===================== -->
+                <Grid x:Name="LayerExpTimer" Style="{StaticResource Layer}">
+                    <Grid Margin="20,0,24,8">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Left">
+                            <Button x:Name="EtToggle" Style="{StaticResource RoundButton}" Content="&#xE769;"
+                                    Background="#4DFF9F0A" Foreground="{StaticResource Orange}" Click="TimerToggle_Click"/>
+                            <Button Style="{StaticResource RoundButton}" Content="&#xE711;" Margin="10,0,0,0" Click="TimerCancel_Click"/>
+                            <Button Style="{StaticResource RoundButton}" Margin="10,0,0,0" FontSize="12.5" FontWeight="SemiBold"
+                                    Content="+1m" Click="TimerAdd_Click"/>
+                        </StackPanel>
+                        <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <TextBlock Text="Timer" FontSize="12" Foreground="{StaticResource Orange}" HorizontalAlignment="Right"/>
+                            <c:RollingText x:Name="EtText" TextSize="40" TextWeight="Light" Brush="{StaticResource Orange}" CountsDown="True"
+                                           HorizontalAlignment="Right" Margin="0,-4,0,0"/>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+
+                <!-- ===================== EXPANDED: STOPWATCH ===================== -->
+                <Grid x:Name="LayerExpStopwatch" Style="{StaticResource Layer}">
+                    <Grid Margin="20,0,24,8">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Left">
+                            <Button x:Name="EsLap" Style="{StaticResource RoundButton}" Content="&#xE7C1;" Click="StopwatchLap_Click"/>
+                            <Button x:Name="EsToggle" Style="{StaticResource RoundButton}" Content="&#xE769;" Margin="10,0,0,0"
+                                    Background="#4DFF9F0A" Foreground="{StaticResource Orange}" Click="StopwatchToggle_Click"/>
+                        </StackPanel>
+                        <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <TextBlock x:Name="EsLapText" FontSize="12" Foreground="{StaticResource Orange}" HorizontalAlignment="Right" Text="Stopwatch"/>
+                            <c:RollingText x:Name="EsText" TextSize="40" TextWeight="Light" Brush="{StaticResource Orange}"
+                                           HorizontalAlignment="Right" Margin="0,-4,0,0"/>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+
+                <!-- ===================== EXPANDED: HOME / CONTROL CENTER ===================== -->
+                <Grid x:Name="LayerExpHome" Style="{StaticResource Layer}">
+                    <Grid Margin="22,18,22,24">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Grid>
+                            <StackPanel>
+                                <TextBlock x:Name="HomeClock" FontSize="34" FontWeight="Light" Margin="0,-6,0,0"/>
+                                <TextBlock x:Name="HomeDate" FontSize="12.5" Foreground="{StaticResource Dim}" Margin="1,-2,0,0"/>
+                            </StackPanel>
+                            <StackPanel HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,0,0">
+                                <StackPanel x:Name="HomeBatteryPanel" Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <TextBlock x:Name="HomeBatteryText" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                                    <c:BatteryGlyph x:Name="HomeBattery" Width="27" Height="13" VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <StackPanel x:Name="HomeWeather" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,5,0,0" Visibility="Collapsed">
+                                    <TextBlock x:Name="HomeWeatherIcon" FontFamily="Segoe UI Symbol" FontSize="14" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                    <TextBlock x:Name="HomeWeatherText" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <TextBlock x:Name="HomeWeatherSub" FontSize="11" Foreground="{StaticResource Dim}" HorizontalAlignment="Right" Visibility="Collapsed"/>
+                            </StackPanel>
+                        </Grid>
+                        <Grid Grid.Row="1" Margin="0,12,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="30"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Button x:Name="HomeMute" Style="{StaticResource IconButton}" Width="28" Height="26" FontSize="15"
+                                    Content="&#xE767;" HorizontalAlignment="Left" Click="HomeMute_Click" ToolTip="Mute"/>
+                            <c:BarSlider x:Name="HomeVolume" Grid.Column="1" Height="22" IsInteractive="True"/>
+                        </Grid>
+                        <Grid x:Name="HomeBrightnessRow" Grid.Row="2" Margin="0,4,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="30"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE706;" FontSize="15" HorizontalAlignment="Left" Margin="6,0,0,0"/>
+                            <c:BarSlider x:Name="HomeBrightness" Grid.Column="1" Height="22" IsInteractive="True"/>
+                        </Grid>
+                        <StackPanel Grid.Row="3" VerticalAlignment="Bottom">
+                        <WrapPanel Margin="0,10,0,0">
+                            <Button Style="{StaticResource Chip}" Tag="1" Click="TimerPreset_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE823;" Foreground="{StaticResource Orange}" Margin="0,1,5,0"/>
+                                    <TextBlock Text="1m"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource Chip}" Tag="5" Content="5m" Click="TimerPreset_Click"/>
+                            <Button Style="{StaticResource Chip}" Tag="10" Content="10m" Click="TimerPreset_Click"/>
+                            <Button Style="{StaticResource Chip}" Tag="25" Content="25m" Click="TimerPreset_Click"/>
+                            <Button x:Name="ChipFocus" Style="{StaticResource Chip}" Click="HomeFocus_Click" ToolTip="Focus session">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE708;" Foreground="{StaticResource Indigo}" Margin="0,1,5,0"/>
+                                    <TextBlock Text="Focus"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="ChipMirror" Style="{StaticResource Chip}" Click="HomeMirror_Click" ToolTip="Mirror">
+                                <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE714;" FontSize="13"/>
+                            </Button>
+                            <Button x:Name="ChipCaptions" Style="{StaticResource Chip}" Click="HomeCaptions_Click" ToolTip="Live captions">
+                                <TextBlock Text="CC" FontSize="11" FontWeight="Bold"/>
+                            </Button>
+                            <Button Style="{StaticResource Chip}" Click="HomeStopwatch_Click" ToolTip="Stopwatch">
+                                <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE916;" FontSize="13"/>
+                            </Button>
+                            <Button Style="{StaticResource Chip}" Click="HomeSettings_Click" ToolTip="Customize">
+                                <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE713;" FontSize="13"/>
+                            </Button>
+                        </WrapPanel>
+                        <!-- Pinned apps -->
+                        <StackPanel x:Name="PinnedRow" Orientation="Horizontal" Margin="0,8,0,0" Visibility="Collapsed"/>
+                        <!-- Quick actions -->
+                        <StackPanel x:Name="QuickRow" Orientation="Horizontal" Margin="0,8,0,0">
+                            <Button Style="{StaticResource RoundButton}" Width="36" Height="36" FontSize="14" Content="&#xE722;" Tag="snip" Click="Quick_Click" ToolTip="Screenshot" Margin="0,0,8,0"/>
+                            <Button x:Name="QuickDark" Style="{StaticResource RoundButton}" Width="36" Height="36" FontSize="14" Content="&#xE708;" Tag="dark" Click="Quick_Click" ToolTip="Dark mode" Margin="0,0,8,0"/>
+                            <Button x:Name="QuickMic" Style="{StaticResource RoundButton}" Width="36" Height="36" FontSize="14" Content="&#xE720;" Tag="mic" Click="Quick_Click" ToolTip="Microphone" Margin="0,0,8,0"/>
+                            <Button Style="{StaticResource RoundButton}" Width="36" Height="36" FontSize="14" Content="&#xE72E;" Tag="lock" Click="Quick_Click" ToolTip="Lock" Margin="0,0,8,0"/>
+                            <Button Style="{StaticResource RoundButton}" Width="36" Height="36" FontSize="14" Content="&#xE7F4;" Tag="display" Click="Quick_Click" ToolTip="Turn displays off" Margin="0,0,8,0"/>
+                            <Button Style="{StaticResource RoundButton}" Width="36" Height="36" FontSize="14" Content="&#xE8EF;" Tag="calc" Click="Quick_Click" ToolTip="Calculator"/>
+                        </StackPanel>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+
+                <!-- ===================== EXPANDED: SHELF ===================== -->
+                <Grid x:Name="LayerExpShelf" Style="{StaticResource Layer}">
+                    <Grid Margin="20,16,20,24">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Grid>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE8B7;" FontSize="14" Margin="0,0,8,0"/>
+                                <TextBlock Text="Shelf" Style="{StaticResource Title}"/>
+                                <TextBlock x:Name="ShelfCount" Style="{StaticResource Sub}" Margin="8,1,0,0"/>
+                            </StackPanel>
+                            <Button x:Name="ShelfClear" Style="{StaticResource Chip}" Content="Clear" Height="24" Margin="0"
+                                    HorizontalAlignment="Right" Click="ShelfClear_Click"/>
+                        </Grid>
+                        <TextBlock x:Name="ShelfEmpty" Grid.Row="1" Style="{StaticResource Sub}" HorizontalAlignment="Center" TextAlignment="Center"
+                                   Text="Drag files onto the island to keep them here.&#x0a;Drag them out to any app or folder." TextWrapping="Wrap"/>
+                        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Margin="0,10,0,0"
+                                      Focusable="False" PanningMode="HorizontalOnly">
+                            <ItemsControl x:Name="ShelfList">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border x:Name="Tile" Width="74" Margin="0,0,8,0" Padding="4,6" CornerRadius="12" Background="#14FFFFFF"
+                                                ToolTip="{Binding Path}" Cursor="Hand"
+                                                PreviewMouseLeftButtonDown="ShelfItem_MouseDown" MouseMove="ShelfItem_MouseMove">
+                                            <Grid>
+                                                <StackPanel>
+                                                    <Image Source="{Binding Icon}" Width="34" Height="34"/>
+                                                    <TextBlock Text="{Binding Name}" FontSize="10.5" TextAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                               Margin="0,5,0,0" Foreground="#DDFFFFFF"/>
+                                                </StackPanel>
+                                                <Button x:Name="RemoveBtn" Style="{StaticResource IconButton}" Width="18" Height="18" FontSize="8"
+                                                        Content="&#xE711;" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-4,-2,0"
+                                                        Background="#55000000" Visibility="Hidden" Click="ShelfRemove_Click"/>
+                                            </Grid>
+                                        </Border>
+                                        <DataTemplate.Triggers>
+                                            <Trigger SourceName="Tile" Property="UIElement.IsMouseOver" Value="True">
+                                                <Setter TargetName="RemoveBtn" Property="Visibility" Value="Visible"/>
+                                                <Setter TargetName="Tile" Property="Background" Value="#26FFFFFF"/>
+                                            </Trigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Grid>
+                </Grid>
+
+                <!-- ===================== COMPACT: CALL ===================== -->
+                <Grid x:Name="LayerCompactCall" Style="{StaticResource Layer}">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="12,0,0,0">
+                        <TextBlock Style="{StaticResource Icon}" Text="&#xE717;" FontSize="14" Foreground="{StaticResource Green}" Margin="0,0,7,0"/>
+                        <c:RollingText x:Name="CcText" TextSize="15" TextWeight="SemiBold" Brush="{StaticResource Green}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <c:Visualizer x:Name="CcViz" Width="22" Height="16" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,13,0"/>
+                </Grid>
+
+                <!-- ===================== EXPANDED: CALL ===================== -->
+                <Grid x:Name="LayerExpCall" Style="{StaticResource Layer}">
+                    <Grid Margin="20,0,20,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid Width="48" Height="48" VerticalAlignment="Center">
+                            <Ellipse Fill="#3330D158"/>
+                            <TextBlock x:Name="EcInitial" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Grid>
+                        <StackPanel Grid.Column="1" Margin="12,0,8,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="EcApp" Style="{StaticResource Title}" FontSize="16"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                <c:Visualizer x:Name="EcViz" Width="18" Height="12" Margin="0,0,7,0" VerticalAlignment="Center"/>
+                                <c:RollingText x:Name="EcText" TextSize="13" TextWeight="Normal" Brush="{StaticResource Dim}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <Button x:Name="EcMute" Grid.Column="2" Style="{StaticResource RoundButton}" Content="&#xE720;" Click="CallMute_Click" ToolTip="Mute microphone"/>
+                    </Grid>
+                </Grid>
+
+                <!-- ===================== COMPACT: SCREEN RECORDING ===================== -->
+                <Grid x:Name="LayerCompactCapture" Style="{StaticResource Layer}">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="13,0,0,0">
+                        <Ellipse x:Name="CapDot" Width="10" Height="10" Fill="{StaticResource Red}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="CapApp" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" MaxWidth="150" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                    <c:RollingText x:Name="CapText" TextSize="15" TextWeight="SemiBold" Brush="{StaticResource Red}"
+                                   HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,15,0"/>
+                </Grid>
+
+                <!-- ===================== UNLOCK (Face ID style) ===================== -->
+                <Grid x:Name="LayerUnlock" Style="{StaticResource Layer}">
+                    <Canvas x:Name="FaceId" Width="56" Height="56" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                        <Canvas.RenderTransform><ScaleTransform/></Canvas.RenderTransform>
+                        <!-- corner brackets -->
+                        <Canvas x:Name="FaceBrackets" Width="56" Height="56" RenderTransformOrigin="0.5,0.5">
+                            <Canvas.RenderTransform><ScaleTransform/></Canvas.RenderTransform>
+                            <Path Stroke="White" StrokeThickness="3.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 4,17 L 4,11 Q 4,4 11,4 L 17,4"/>
+                            <Path Stroke="White" StrokeThickness="3.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 39,4 L 45,4 Q 52,4 52,11 L 52,17"/>
+                            <Path Stroke="White" StrokeThickness="3.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 4,39 L 4,45 Q 4,52 11,52 L 17,52"/>
+                            <Path Stroke="White" StrokeThickness="3.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 52,39 L 52,45 Q 52,52 45,52 L 39,52"/>
+                        </Canvas>
+                        <!-- face: eyes, nose, smile -->
+                        <Canvas x:Name="FaceFeatures" Width="56" Height="56" RenderTransformOrigin="0.5,0.5">
+                            <Canvas.RenderTransform>
+                                <TransformGroup>
+                                    <ScaleTransform/>
+                                    <TranslateTransform/>
+                                </TransformGroup>
+                            </Canvas.RenderTransform>
+                            <Path Stroke="White" StrokeThickness="3.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 19,20 L 19,25"/>
+                            <Path Stroke="White" StrokeThickness="3.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 37,20 L 37,25"/>
+                            <Path Stroke="White" StrokeThickness="3.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M 28,21 L 28,31 L 25,31"/>
+                            <Path Stroke="White" StrokeThickness="3.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 20,37 Q 28,43.5 36,37"/>
+                        </Canvas>
+                        <!-- success tick, drawn with an animated dash -->
+                        <Path x:Name="FaceCheck" Stroke="White" StrokeThickness="3.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                              StrokeLineJoin="Round" StrokeDashArray="12 12" StrokeDashOffset="12" Data="M 17,29 L 25,37 L 40,20"/>
+                    </Canvas>
+                </Grid>
+
+                <!-- ===================== EXPANDED: CLIPBOARD ===================== -->
+                <Grid x:Name="LayerExpClipboard" Style="{StaticResource Layer}">
+                    <Grid Margin="20,16,20,24">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Grid>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE8C8;" FontSize="14" Margin="0,0,8,0"/>
+                                <TextBlock Text="Clipboard" Style="{StaticResource Title}"/>
+                                <TextBlock Text="click to copy again" Style="{StaticResource Sub}" Margin="8,1,0,0"/>
+                            </StackPanel>
+                            <Button Style="{StaticResource Chip}" Content="Clear" Height="24" Margin="0" HorizontalAlignment="Right" Click="ClipClear_Click"/>
+                        </Grid>
+                        <ScrollViewer Grid.Row="1" Margin="0,8,0,0" VerticalScrollBarVisibility="Hidden" Focusable="False">
+                            <ItemsControl x:Name="ClipList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border x:Name="Row" Padding="10,6" Margin="0,0,0,4" CornerRadius="10" Background="#12FFFFFF" Cursor="Hand"
+                                                MouseLeftButtonUp="ClipItem_Click">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Grid Width="26" Height="26" Margin="0,0,10,0">
+                                                    <TextBlock Style="{StaticResource Icon}" Text="{Binding Glyph}" FontSize="13" Foreground="#AAFFFFFF"/>
+                                                    <Image Source="{Binding Image}" Stretch="UniformToFill"/>
+                                                </Grid>
+                                                <TextBlock Grid.Column="1" Text="{Binding Preview}" FontSize="12.5" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                            </Grid>
+                                        </Border>
+                                        <DataTemplate.Triggers>
+                                            <Trigger SourceName="Row" Property="UIElement.IsMouseOver" Value="True">
+                                                <Setter TargetName="Row" Property="Background" Value="#26FFFFFF"/>
+                                            </Trigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Grid>
+                </Grid>
+
+                <!-- ===================== EXPANDED: SYSTEM STATS ===================== -->
+                <Grid x:Name="LayerExpStats" Style="{StaticResource Layer}">
+                    <Grid Margin="22,14,22,26">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition/>
+                            <ColumnDefinition/>
+                            <ColumnDefinition/>
+                            <ColumnDefinition Width="1.3*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Grid Width="54" Height="54">
+                                <c:RingProgress x:Name="StatCpuRing" Thickness="5"/>
+                                <TextBlock x:Name="StatCpu" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Grid>
+                            <TextBlock Text="CPU" Style="{StaticResource Sub}" HorizontalAlignment="Center" Margin="0,5,0,0"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Grid Width="54" Height="54">
+                                <c:RingProgress x:Name="StatRamRing" Thickness="5"/>
+                                <TextBlock x:Name="StatRam" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Grid>
+                            <TextBlock x:Name="StatRamSub" Text="Memory" Style="{StaticResource Sub}" HorizontalAlignment="Center" Margin="0,5,0,0"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Grid Width="54" Height="54">
+                                <c:RingProgress x:Name="StatBatRing" Thickness="5"/>
+                                <TextBlock x:Name="StatBat" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Grid>
+                            <TextBlock Text="Battery" Style="{StaticResource Sub}" HorizontalAlignment="Center" Margin="0,5,0,0"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="3" VerticalAlignment="Center" Margin="10,0,0,0">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE74B;" FontSize="12" Foreground="{StaticResource Green}" Margin="0,0,6,0"/>
+                                <TextBlock x:Name="StatDown" FontSize="13" FontWeight="SemiBold"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE74A;" FontSize="12" Foreground="{StaticResource Orange}" Margin="0,0,6,0"/>
+                                <TextBlock x:Name="StatUp" FontSize="13" FontWeight="SemiBold"/>
+                            </StackPanel>
+                            <TextBlock Text="Network" Style="{StaticResource Sub}" Margin="0,8,0,0"/>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+
+                <!-- ===================== COMPACT: FOCUS ===================== -->
+                <Grid x:Name="LayerCompactFocus" Style="{StaticResource Layer}">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="12,0,0,0">
+                        <Grid Width="22" Height="22" Margin="0,0,7,0">
+                            <c:RingProgress x:Name="CfRing" Thickness="2.2"/>
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE708;" FontSize="9" Foreground="{StaticResource Indigo}"/>
+                        </Grid>
+                        <TextBlock x:Name="CfLabel" Text="Focus" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Indigo}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <c:RollingText x:Name="CfText" TextSize="15" TextWeight="SemiBold" Brush="{StaticResource Indigo}" CountsDown="True"
+                                   HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,15,0"/>
+                </Grid>
+
+                <!-- ===================== EXPANDED: FOCUS ===================== -->
+                <Grid x:Name="LayerExpFocus" Style="{StaticResource Layer}">
+                    <Grid Margin="20,10,22,24">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid Width="64" Height="64" VerticalAlignment="Center">
+                            <c:RingProgress x:Name="EfRing" Thickness="5"/>
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE708;" FontSize="20" Foreground="{StaticResource Indigo}"/>
+                        </Grid>
+                        <StackPanel Grid.Column="1" Margin="14,0,8,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="EfLabel" Style="{StaticResource Title}" Foreground="{StaticResource Indigo}"/>
+                            <c:RollingText x:Name="EfText" TextSize="34" TextWeight="Light" Brush="White" CountsDown="True" Margin="0,-2,0,0"/>
+                            <StackPanel x:Name="EfRounds" Orientation="Horizontal" Margin="1,2,0,0"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="EfPause" Style="{StaticResource RoundButton}" Content="&#xE769;" Background="#337D7AFF" Foreground="{StaticResource Indigo}" Click="FocusPause_Click" ToolTip="Pause"/>
+                            <Button Style="{StaticResource RoundButton}" Content="&#xE893;" Margin="8,0,0,0" Click="FocusSkip_Click" ToolTip="Skip"/>
+                            <Button Style="{StaticResource RoundButton}" Content="&#xE711;" Margin="8,0,0,0" Click="FocusStop_Click" ToolTip="End"/>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+
+                <!-- ===================== COMPACT: MEETING ===================== -->
+                <Grid x:Name="LayerCompactMeeting" Style="{StaticResource Layer}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Style="{StaticResource Icon}" Text="&#xE787;" FontSize="14" Foreground="{StaticResource Red}" Margin="13,0,9,0"/>
+                    <c:MarqueeText x:Name="CmtTitle" Grid.Column="1" TextSize="13" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="CmtWhen" Grid.Column="2" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Red}" VerticalAlignment="Center" Margin="10,0,15,0"/>
+                </Grid>
+
+                <!-- ===================== EXPANDED: AGENDA ===================== -->
+                <Grid x:Name="LayerExpAgenda" Style="{StaticResource Layer}">
+                    <Grid Margin="20,16,20,24">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE787;" FontSize="14" Foreground="{StaticResource Red}" Margin="0,0,8,0"/>
+                            <TextBlock Text="Up Next" Style="{StaticResource Title}"/>
+                        </StackPanel>
+                        <TextBlock x:Name="AgendaEmpty" Grid.Row="1" Style="{StaticResource Sub}" Text="Nothing else today." HorizontalAlignment="Center"/>
+                        <ItemsControl x:Name="AgendaList" Grid.Row="1" Margin="0,8,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="4"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border CornerRadius="2" Background="{StaticResource Red}"/>
+                                        <StackPanel Grid.Column="1" Margin="10,0,8,0">
+                                            <TextBlock Text="{Binding Title}" FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding TimeText}" Style="{StaticResource Sub}"/>
+                                        </StackPanel>
+                                        <Button Grid.Column="2" Style="{StaticResource Chip}" Content="Join" Margin="0" Background="#3330D158"
+                                                Foreground="{StaticResource Green}" Tag="{Binding JoinUrl}" Click="Join_Click"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Grid>
+                </Grid>
+
+                <!-- ===================== EXPANDED: VOLUME MIXER ===================== -->
+                <Grid x:Name="LayerExpMixer" Style="{StaticResource Layer}">
+                    <Grid Margin="20,16,20,24">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE767;" FontSize="14" Margin="0,0,8,0"/>
+                            <TextBlock Text="Volume Mixer" Style="{StaticResource Title}"/>
+                        </StackPanel>
+                        <TextBlock x:Name="MixerEmpty" Grid.Row="1" Style="{StaticResource Sub}" Text="No apps are playing sound." HorizontalAlignment="Center"/>
+                        <ScrollViewer Grid.Row="1" Margin="0,8,0,0" VerticalScrollBarVisibility="Hidden" Focusable="False">
+                            <ItemsControl x:Name="MixerList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,0,0,6">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="26"/>
+                                                <ColumnDefinition Width="110"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Image Source="{Binding Icon}" Width="20" Height="20" HorizontalAlignment="Left"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="12.5" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                            <c:BarSlider Grid.Column="2" Height="20" IsInteractive="True" Value="{Binding Level, Mode=OneTime}" Loaded="MixerSlider_Loaded"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Grid>
+                </Grid>
+
+                <!-- ===================== LIVE CAPTIONS ===================== -->
+                <Grid x:Name="LayerCaptions" Style="{StaticResource Layer}">
+                    <Grid Margin="16,10,18,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border CornerRadius="5" BorderBrush="#CCFFFFFF" BorderThickness="1.4" Padding="4,1" VerticalAlignment="Center" Margin="0,0,12,0">
+                            <TextBlock Text="CC" FontSize="10.5" FontWeight="Bold"/>
+                        </Border>
+                        <Grid Grid.Column="1" ClipToBounds="True">
+                            <TextBlock x:Name="CaptionText" FontSize="14" FontWeight="Medium" TextWrapping="Wrap" VerticalAlignment="Bottom" LineHeight="19"/>
+                        </Grid>
+                    </Grid>
+                </Grid>
+
+                <!-- ===================== EXPANDED: MIRROR (camera) ===================== -->
+                <Grid x:Name="LayerExpCamera" Style="{StaticResource Layer}">
+                    <Border x:Name="CameraView" Margin="14,14,14,24" CornerRadius="24" Background="#1C1C1E">
+                        <TextBlock x:Name="CameraHint" Text="Starting camera…" Style="{StaticResource Sub}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                </Grid>
+
+                <!-- ===================== DROP TARGET ===================== -->
+                <Grid x:Name="LayerDrop" Style="{StaticResource Layer}">
+                    <Border Margin="12" CornerRadius="22" BorderThickness="1.5">
+                        <Border.BorderBrush>
+                            <DrawingBrush Viewport="0,0,12,12" ViewportUnits="Absolute" TileMode="Tile">
+                                <DrawingBrush.Drawing>
+                                    <GeometryDrawing Brush="#88FFFFFF">
+                                        <GeometryDrawing.Geometry>
+                                            <GeometryGroup>
+                                                <RectangleGeometry Rect="0,0,6,6"/>
+                                                <RectangleGeometry Rect="6,6,6,6"/>
+                                            </GeometryGroup>
+                                        </GeometryDrawing.Geometry>
+                                    </GeometryDrawing>
+                                </DrawingBrush.Drawing>
+                            </DrawingBrush>
+                        </Border.BorderBrush>
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <TextBlock x:Name="DropGlyph" Style="{StaticResource Icon}" Text="&#xE896;" FontSize="24"/>
+                            <TextBlock Text="Drop to add to Shelf" Style="{StaticResource Title}" FontSize="13" Margin="0,6,0,0" HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- Page dots for expanded pages -->
+                <StackPanel x:Name="PageDots" Orientation="Horizontal" Opacity="0" Visibility="Collapsed" Background="Transparent"/>
+            </Canvas>
+
+            <!-- Edge light: a thin rotating album-colour rim while music plays -->
+            <Path x:Name="IslandRim" IsHitTestVisible="False" Opacity="0" StrokeThickness="1.4" Visibility="Collapsed"/>
+          </Grid>
+        </Border>
+
+        <!-- Second activity bubble (split island) -->
+        <Border x:Name="Bubble" Background="Black" Width="36" Height="36" CornerRadius="18" Cursor="Hand"
+                RenderTransformOrigin="0.5,0.5" Visibility="Collapsed">
+            <Border.RenderTransform>
+                <ScaleTransform x:Name="BubbleScale" ScaleX="0" ScaleY="0"/>
+            </Border.RenderTransform>
+            <Grid>
+                <Border x:Name="BubbleArt" Width="24" Height="24" CornerRadius="12" Visibility="Collapsed"/>
+                <c:RingProgress x:Name="BubbleRing" Width="24" Height="24" Visibility="Collapsed"/>
+                <TextBlock x:Name="BubbleGlyph" Style="{StaticResource Icon}" FontSize="13"/>
+            </Grid>
+        </Border>
+
+        <!-- Privacy indicator (green = camera, orange = microphone) -->
+        <Ellipse x:Name="PrivacyDot" Width="7" Height="7" Fill="#30D158" Visibility="Collapsed" Opacity="0"/>
+    </Canvas>
+</Window>

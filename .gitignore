@@ -1,0 +1,58 @@
+# Build and binary outputs
+bin/
+obj/
+dist/
+build/
+out/
+publish/
+[Bb]in/
+[Oo]bj/
+[Dd]ist/
+
+# Executables, libraries, debug symbols
+*.exe
+*.dll
+*.pdb
+*.msi
+*.msm
+*.msp
+
+# Installer / disk images
+*.dmg
+*.iso
+*.zip
+*.tar.gz
+*.7z
+
+# Visual Studio / Rider / IDE files
+.vs/
+*.user
+*.userosscache
+*.sln.docstates
+*.suo
+.idea/
+.vscode/
+*.swp
+*~
+
+# Operating System files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+._*
+
+# Python caches (tools/ scripts)
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# Logs and temp files
+*.log
+*.tmp
+*.temp
