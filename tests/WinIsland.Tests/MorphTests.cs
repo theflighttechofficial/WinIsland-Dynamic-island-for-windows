@@ -248,3 +248,73 @@ namespace WinIsland.Tests
         }
     }
 }
+
+namespace WinIsland.Tests
+{
+    public class OrbConfigTests
+    {
+        private static OrbConfig Config(params OrbAppRule[] rules) => new() { Apps = rules.ToList() };
+
+        [Fact]
+        public void Title_rule_beats_process_rule_even_when_listed_after_it()
+        {
+            var c = Config(
+                new OrbAppRule { Process = "chrome", Shape = "squircle" },
+                new OrbAppRule { Process = "chrome", TitleContains = "YouTube", Shape = "play" });
+            Assert.Equal("play", c.Match("chrome", "Cats - YouTube - Google Chrome").Shape);
+            Assert.Equal("squircle", c.Match("chrome", "Inbox - Gmail").Shape);
+        }
+
+        [Fact]
+        public void First_match_wins_within_the_same_kind()
+        {
+            var c = Config(
+                new OrbAppRule { Process = "code", Shape = "squircle" },
+                new OrbAppRule { Process = "code", Shape = "circle" });
+            Assert.Equal("squircle", c.Match("code", "x").Shape);
+        }
+
+        [Fact]
+        public void Matching_ignores_case_and_exe_suffix()
+        {
+            var c = Config(new OrbAppRule { Process = "Spotify.exe", TitleContains = "premium", Shape = "blob" });
+            Assert.Equal("blob", c.Match("SPOTIFY", "Spotify Premium").Shape);
+        }
+
+        [Fact]
+        public void No_match_returns_null()
+        {
+            var c = Config(new OrbAppRule { Process = "code", Shape = "squircle" });
+            Assert.Null(c.Match("notepad", "Untitled"));
+            Assert.Null(c.Match(null, null));
+            Assert.Null(new OrbConfig { Apps = null }.Match("code", ""));
+        }
+
+        [Fact]
+        public void Default_config_maps_spec_apps()
+        {
+            var c = OrbConfig.CreateDefault();
+            Assert.Equal("play", c.Match("chrome", "Video - YouTube").Shape);
+            Assert.Equal("squircle", c.Match("chrome", "Docs").Shape);
+            Assert.Equal("squircle", c.Match("code", "main.cs").Shape);
+            Assert.Equal("squircle", c.Match("devenv", "WinIsland").Shape);
+            Assert.Equal("blob", c.Match("spotify", "").Shape);
+            Assert.Equal("circle", c.Match("explorer", "Downloads").Shape);
+            Assert.Equal("Call", c.Match("ms-teams", "Meeting with Sam").State);
+            foreach (var r in c.Apps)
+                Assert.True(r.Shape == null || ShapeLibrary.ByName(r.Shape) != null, $"unknown shape {r.Shape}");
+        }
+
+        [Theory]
+        [InlineData("call", true, OrbState.Call)]
+        [InlineData(" MediaPlaying ", true, OrbState.MediaPlaying)]
+        [InlineData("nope", false, OrbState.Idle)]
+        [InlineData("42", false, OrbState.Idle)]
+        [InlineData(null, false, OrbState.Idle)]
+        public void State_names_parse_safely(string name, bool ok, OrbState expected)
+        {
+            Assert.Equal(ok, OrbConfig.TryParseState(name, out var s));
+            if (ok) Assert.Equal(expected, s);
+        }
+    }
+}
