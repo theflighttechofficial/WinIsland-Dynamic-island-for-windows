@@ -23,6 +23,8 @@ namespace WinIsland
     public partial class IslandWindow : Window
     {
         private const int HotkeyId = 0x5149;
+        private const int OrbDebugHotkeyId = 0x514A;
+        private Morph.OrbDebugWindow _orbDebug;
 
         private readonly IslandSettings S;
         private IntPtr _hwnd;
@@ -116,6 +118,20 @@ namespace WinIsland
             _source = HwndSource.FromHwnd(_hwnd);
             _source?.AddHook(WndProc);
             Native.AddClipboardFormatListener(_hwnd);
+            // hidden orb debug panel: Ctrl+Alt+O (fixed key, not in Settings)
+            if (!Native.RegisterHotKey(_hwnd, OrbDebugHotkeyId, Native.MOD_CONTROL | Native.MOD_ALT | Native.MOD_NOREPEAT, 'O'))
+                AppPaths.Log("Hotkey Ctrl+Alt+O (orb debug) is already used by another app.");
+        }
+
+        private void ShowOrbDebug()
+        {
+            if (_orbDebug == null)
+            {
+                _orbDebug = new Morph.OrbDebugWindow();
+                _orbDebug.Closed += (s, e) => _orbDebug = null;
+                _orbDebug.Show();
+            }
+            _orbDebug.Activate();
         }
 
         private void OnLoaded(object sender, RoutedEventArgs e)
@@ -156,6 +172,11 @@ namespace WinIsland
             if (msg == Native.WM_HOTKEY && wParam.ToInt32() == HotkeyId)
             {
                 if (_expanded) Collapse(); else Expand();
+                handled = true;
+            }
+            if (msg == Native.WM_HOTKEY && wParam.ToInt32() == OrbDebugHotkeyId)
+            {
+                ShowOrbDebug();
                 handled = true;
             }
             return IntPtr.Zero;
@@ -468,6 +489,7 @@ namespace WinIsland
                 case "reload": ReloadSettings(); return;
                 case "quit": Quit(); return;
                 case "show-settings": OpenSettingsApp(); return;
+                case "orb-debug": ShowOrbDebug(); return;
             }
             if (cmd.StartsWith("test:", StringComparison.OrdinalIgnoreCase))
                 RunTest(cmd.Substring(5).ToLowerInvariant());
@@ -551,6 +573,7 @@ namespace WinIsland
                 if (_hwnd != IntPtr.Zero)
                 {
                     Native.UnregisterHotKey(_hwnd, HotkeyId);
+                    Native.UnregisterHotKey(_hwnd, OrbDebugHotkeyId);
                     Native.RemoveClipboardFormatListener(_hwnd);
                 }
                 DisposeServices();
