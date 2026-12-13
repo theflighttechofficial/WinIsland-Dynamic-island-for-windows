@@ -1,20 +1,71 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using SkiaSharp;
 
 namespace WinIsland.Morph
 {
+    /// <summary>Shapes the shader can draw. The numbers are the shader's shape indexes: keep them in sync.</summary>
+    public enum OrbIcon
+    {
+        Circle = 0, Blob = 1, Flower = 2, Star = 3, Duet = 4, Saturn = 5, Wave = 6,
+        Heart = 7, Note = 8, Bolt = 9, Moon = 10, Cloud = 11, Play = 12, Check = 13,
+        Sparkle = 14, Drop = 15, Bubble = 16,
+    }
+
+    public static class OrbIcons
+    {
+        public static IReadOnlyList<OrbIcon> All { get; } = (OrbIcon[])Enum.GetValues(typeof(OrbIcon));
+
+        /// <summary>The recognisable pictures (as opposed to the abstract shapes).</summary>
+        public static IReadOnlyList<OrbIcon> Pictures { get; } = new[]
+        {
+            OrbIcon.Heart, OrbIcon.Note, OrbIcon.Bolt, OrbIcon.Moon, OrbIcon.Cloud, OrbIcon.Play,
+            OrbIcon.Check, OrbIcon.Sparkle, OrbIcon.Drop, OrbIcon.Bubble, OrbIcon.Saturn, OrbIcon.Star,
+        };
+
+        public static string Name(OrbIcon i) => i.ToString().ToLowerInvariant();
+
+        public static OrbIcon? Parse(string name) =>
+            !string.IsNullOrWhiteSpace(name) && Enum.TryParse(name.Trim(), true, out OrbIcon i) && Enum.IsDefined(typeof(OrbIcon), i)
+                ? i : null;
+
+        /// <summary>
+        /// Angle an icon settles at, or NaN for shapes that keep spinning. Pictures stand upright
+        /// (a tilted heart or note reads wrong); Saturn keeps its slight tilt.
+        /// </summary>
+        public static float RestAngle(OrbIcon i) => i switch
+        {
+            OrbIcon.Circle or OrbIcon.Blob or OrbIcon.Flower or OrbIcon.Star or OrbIcon.Duet or OrbIcon.Wave or OrbIcon.Sparkle => float.NaN,
+            OrbIcon.Saturn => -0.35f,
+            _ => 0f,
+        };
+    }
+
     /// <summary>Four colours the shader swirls through (c0 -> c1 -> c2 -> c3 -> c0).</summary>
     public sealed record OrbPalette(string Name, SKColor C0, SKColor C1, SKColor C2, SKColor C3);
 
     /// <summary>
-    /// A shader look: shape weights (WA = circle, blob, flower, star; WB = duet, saturn, wave, spare circle),
-    /// a palette and motion. Weights of a look should add up to 1.
+    /// A look is a playlist: the orb shows each shape for about <see cref="HoldSeconds"/>, then morphs
+    /// to the next one, forever. Palettes cycle along with the shapes. <see cref="Energy"/> speeds up
+    /// time, spin and the playlist; <see cref="SpinSpeed"/> is the spin of shapes that spin.
     /// </summary>
-    public sealed record OrbLook(string Name, float[] WA, float[] WB, OrbPalette Palette,
-                                 float SpinSpeed = 0.2f, float Energy = 1f, float FixedSpin = float.NaN)
+    public sealed record OrbLook(string Name, OrbIcon[] Shapes, OrbPalette[] Palettes,
+                                 float HoldSeconds = 2.2f, float SpinSpeed = 0.3f, float Energy = 1f)
     {
-        public OrbLook WithPalette(OrbPalette p) => p == null || p == Palette ? this : this with { Palette = p, Name = Name + "+" + p.Name };
+        public OrbPalette Palette => Palettes[0];
+
+        public OrbLook WithPalette(OrbPalette p) =>
+            p == null ? this : this with { Palettes = new[] { p }, Name = Name + "+" + p.Name };
+
+        public OrbLook WithShapes(IEnumerable<OrbIcon> shapes)
+        {
+            var list = shapes?.ToArray();
+            return list == null || list.Length == 0 ? this : this with { Shapes = list, Name = Name + "*" };
+        }
+
+        /// <summary>The same look held on one shape (debug panel "pin").</summary>
+        public OrbLook Pinned(OrbIcon icon) => this with { Shapes = new[] { icon }, Name = Name + "@" + OrbIcons.Name(icon) };
     }
 
     public static class Palettes
@@ -39,30 +90,67 @@ namespace WinIsland.Morph
 
     public static class Looks
     {
-        private static float[] A(float c = 0, float b = 0, float f = 0, float s = 0) => new[] { c, b, f, s };
-        private static float[] B(float d = 0, float sat = 0, float w = 0, float x = 0) => new[] { d, sat, w, x };
+        private static OrbIcon[] S(params OrbIcon[] s) => s;
+        private static OrbPalette[] P(params OrbPalette[] p) => p;
 
-        public static readonly OrbLook DuetIdle   = new("duet-idle",   A(b: 1), B(),       Palettes.Duet,   0.15f, 0.8f);
-        public static readonly OrbLook DuetTwin   = new("duet-twin",   A(),     B(d: 1),   Palettes.Nebula, 0.6f,  1.4f);
-        public static readonly OrbLook Saturn     = new("saturn",      A(),     B(sat: 1), Palettes.Saturn, 0f,    0.6f, FixedSpin: -0.35f);
-        public static readonly OrbLook Music      = new("music",       A(b: 1), B(),       Palettes.Aurora, 0.3f,  1.2f);
-        public static readonly OrbLook Thinking   = new("thinking",    A(f: 1), B(),       Palettes.Nebula, 1.5f,  1.8f);
-        public static readonly OrbLook Alert      = new("alert",       A(s: 1), B(),       Palettes.Ember,  0.8f,  2.0f);
-        public static readonly OrbLook Call       = new("call",        A(),     B(w: 1),   Palettes.Ocean,  0.2f,  1.0f);
-        public static readonly OrbLook Sleep      = new("sleep",       A(c: 1), B(),       Palettes.Moon,   0.05f, 0.3f);
-        // not in the brief, needed so every state has a look
-        public static readonly OrbLook Orb        = new("orb",         A(c: 1), B(),       Palettes.Ocean,  0.2f,  0.8f);
-        public static readonly OrbLook LowBattery = new("low-battery", A(c: 1), B(),       Palettes.Ember,  0.1f,  0.4f);
-        // calmer showcase variants of Music / Thinking
-        public static readonly OrbLook AuroraBlob   = new("aurora-blob",   A(b: 1), B(), Palettes.Aurora, 0.25f, 0.8f);
-        public static readonly OrbLook NebulaFlower = new("nebula-flower", A(f: 1), B(), Palettes.Nebula, 0.4f,  0.8f);
+        public static readonly OrbLook DuetIdle = new("duet-idle",
+            S(OrbIcon.Duet, OrbIcon.Heart, OrbIcon.Sparkle, OrbIcon.Moon, OrbIcon.Cloud, OrbIcon.Flower, OrbIcon.Saturn,
+              OrbIcon.Blob, OrbIcon.Star, OrbIcon.Bubble, OrbIcon.Drop, OrbIcon.Note),
+            P(Palettes.Duet, Palettes.Aurora, Palettes.Nebula, Palettes.Ocean, Palettes.Saturn), 2.4f, 0.15f, 0.8f);
+
+        public static readonly OrbLook DuetTwin = new("duet-twin",
+            S(OrbIcon.Duet, OrbIcon.Bolt, OrbIcon.Check, OrbIcon.Sparkle, OrbIcon.Bubble, OrbIcon.Star),
+            P(Palettes.Nebula, Palettes.Duet), 2.2f, 0.6f, 1.3f);
+
+        public static readonly OrbLook Saturn = new("saturn",
+            S(OrbIcon.Saturn, OrbIcon.Moon, OrbIcon.Sparkle, OrbIcon.Star),
+            P(Palettes.Saturn, Palettes.Moon), 3.0f, 0.1f, 0.6f);
+
+        public static readonly OrbLook Music = new("music",
+            S(OrbIcon.Note, OrbIcon.Blob, OrbIcon.Heart, OrbIcon.Play, OrbIcon.Wave, OrbIcon.Sparkle),
+            P(Palettes.Aurora, Palettes.Nebula, Palettes.Duet), 1.6f, 0.3f, 1.2f);
+
+        public static readonly OrbLook Thinking = new("thinking",
+            S(OrbIcon.Flower, OrbIcon.Sparkle, OrbIcon.Bolt, OrbIcon.Star, OrbIcon.Cloud),
+            P(Palettes.Nebula, Palettes.Aurora), 1.2f, 1.5f, 1.8f);
+
+        public static readonly OrbLook Alert = new("alert",
+            S(OrbIcon.Star, OrbIcon.Sparkle),
+            P(Palettes.Ember), 1.0f, 0.8f, 2.0f);
+
+        public static readonly OrbLook Call = new("call",
+            S(OrbIcon.Wave, OrbIcon.Bubble, OrbIcon.Heart),
+            P(Palettes.Ocean), 2.0f, 0.2f, 1.0f);
+
+        public static readonly OrbLook Sleep = new("sleep",
+            S(OrbIcon.Moon, OrbIcon.Cloud, OrbIcon.Circle),
+            P(Palettes.Moon), 5.0f, 0.05f, 0.3f);
+
+        public static readonly OrbLook Orb = new("orb",
+            S(OrbIcon.Circle, OrbIcon.Sparkle, OrbIcon.Blob, OrbIcon.Drop),
+            P(Palettes.Ocean, Palettes.Aurora), 2.4f, 0.2f, 0.8f);
+
+        public static readonly OrbLook LowBattery = new("low-battery",
+            S(OrbIcon.Drop, OrbIcon.Bolt, OrbIcon.Circle),
+            P(Palettes.Ember), 2.5f, 0.1f, 0.5f);
+
+        public static readonly OrbLook AuroraBlob = new("aurora-blob",
+            S(OrbIcon.Blob, OrbIcon.Heart, OrbIcon.Cloud), P(Palettes.Aurora), 2.4f, 0.25f, 0.8f);
+
+        public static readonly OrbLook NebulaFlower = new("nebula-flower",
+            S(OrbIcon.Flower, OrbIcon.Sparkle, OrbIcon.Star), P(Palettes.Nebula), 2.4f, 0.4f, 0.8f);
+
+        /// <summary>Every shape and picture, every palette.</summary>
+        public static readonly OrbLook Icons = new("icons",
+            ((OrbIcon[])Enum.GetValues(typeof(OrbIcon))).ToArray(),
+            P(Palettes.Duet, Palettes.Aurora, Palettes.Nebula, Palettes.Ember, Palettes.Ocean, Palettes.Saturn), 1.8f, 0.3f, 1.0f);
 
         public static IReadOnlyList<OrbLook> All { get; } = new[]
         {
-            DuetIdle, DuetTwin, Saturn, Music, Thinking, Alert, Call, Sleep, Orb, LowBattery, AuroraBlob, NebulaFlower,
+            DuetIdle, DuetTwin, Saturn, Music, Thinking, Alert, Call, Sleep, Orb, LowBattery, AuroraBlob, NebulaFlower, Icons,
         };
 
-        /// <summary>Idle showcase, one look every <c>showcaseCycleSeconds</c>.</summary>
+        /// <summary>Long-idle showcase, one look every <c>showcaseCycleSeconds</c>.</summary>
         public static IReadOnlyList<OrbLook> Showcase { get; } = new[] { Saturn, DuetTwin, AuroraBlob, NebulaFlower };
 
         public static OrbLook ByName(string name)
@@ -81,6 +169,8 @@ namespace WinIsland.Morph
             "wave" => Call,
             "dot" => Sleep,
             "breathe" => DuetIdle,
+            "play" => Music,
+            "droplet" => LowBattery,
             null or "" => null,
             _ => Orb,
         };

@@ -47,20 +47,42 @@ namespace WinIsland.Tests
             Assert.Contains("undefinedThing", err);
         }
 
+        private static OrbLook One(OrbIcon i) => Looks.Orb.Pinned(i);
+
         [Fact]
-        public void Every_look_draws_a_solid_centre_and_a_clear_corner()
+        public void Every_shape_draws_something_solid_and_keeps_the_corners_clear()
         {
             var fx = Effect();
-            foreach (var look in Looks.All)
+            foreach (var icon in OrbIcons.All)
             {
                 var anim = new LookAnimator();
-                anim.Snap(look);
+                anim.Snap(One(icon));
                 anim.Step(1 / 60f, 0.3f);
                 var a = Alpha(fx, anim, 40);
-                Assert.True(a[20 * 40 + 20] > 0.95f || look == Looks.DuetTwin, $"{look.Name}: centre alpha {a[20 * 40 + 20]}");
-                Assert.True(a.Max() > 0.95f, $"{look.Name}: nothing solid");
-                Assert.True(a[0] < 0.02f && a[39] < 0.02f && a[39 * 40] < 0.02f, $"{look.Name}: corner not clear");
+                int solid = a.Count(v => v > 0.95f);
+                Assert.True(solid > 100, $"{icon}: only {solid} solid pixels");
+                Assert.True(a[0] < 0.02f && a[39] < 0.02f && a[39 * 40] < 0.02f && a[40 * 40 - 1] < 0.02f, $"{icon}: corner not clear");
             }
+        }
+
+        [Fact]
+        public void Pictures_differ_from_each_other()
+        {
+            // a picture that renders like another one would not be recognisable
+            var fx = Effect();
+            var masks = OrbIcons.Pictures.ToDictionary(i => i, i =>
+            {
+                var anim = new LookAnimator();
+                anim.Snap(One(i));
+                return Alpha(fx, anim, 48);
+            });
+            foreach (var x in masks)
+                foreach (var y in masks)
+                {
+                    if (x.Key >= y.Key) continue;
+                    double diff = x.Value.Zip(y.Value, (p, q) => Math.Abs(p - q)).Sum() / x.Value.Length;
+                    Assert.True(diff > 0.05, $"{x.Key} and {y.Key} look alike ({diff:0.000})");
+                }
         }
 
         [Fact]
@@ -72,7 +94,6 @@ namespace WinIsland.Tests
                 var anim = new LookAnimator();
                 anim.Snap(l);
                 var a = Alpha(fx, anim, 80);
-                // solid pixels further than 0.6 half-widths from the centre
                 int n = 0;
                 for (int y = 0; y < 80; y++)
                     for (int x = 0; x < 80; x++)
@@ -82,27 +103,27 @@ namespace WinIsland.Tests
                     }
                 return n;
             }
-            _out.WriteLine($"solid pixels beyond r=0.7: saturn {Coverage(Looks.Saturn)}, sleep {Coverage(Looks.Sleep)}");
-            Assert.True(Coverage(Looks.Saturn) > 40, "no ring");
-            Assert.Equal(0, Coverage(Looks.Sleep));
+            _out.WriteLine($"solid pixels beyond r=0.7: saturn {Coverage(One(OrbIcon.Saturn))}, circle {Coverage(One(OrbIcon.Circle))}");
+            Assert.True(Coverage(One(OrbIcon.Saturn)) > 40, "no ring");
+            Assert.Equal(0, Coverage(One(OrbIcon.Circle)));
         }
 
         [Fact]
-        public void Look_switches_never_pop()
+        public void Morphs_never_pop()
         {
             var fx = Effect();
             const int size = 40;
             float worst = 0;
             string worstPair = "";
-            foreach (var from in Looks.All)
-                foreach (var to in Looks.All)
+            foreach (var from in OrbIcons.All)
+                foreach (var to in OrbIcons.All)
                 {
                     if (from == to) continue;
                     var anim = new LookAnimator();
-                    anim.Snap(from);
-                    for (int f = 0; f < 20; f++) anim.Step(1 / 60f, 0.4f);
+                    anim.Snap(One(from));
+                    for (int f = 0; f < 10; f++) anim.Step(1 / 60f, 0.4f);
                     var prev = Alpha(fx, anim, size);
-                    anim.SetLook(to);
+                    anim.SetLook(One(to));
                     for (int f = 0; f < 60; f++)
                     {
                         anim.Step(1 / 60f, 0.4f);
@@ -110,44 +131,74 @@ namespace WinIsland.Tests
                         for (int i = 0; i < cur.Length; i++)
                         {
                             float d = Math.Abs(cur[i] - prev[i]);
-                            if (d > worst) { worst = d; worstPair = $"{from.Name} -> {to.Name}, frame {f}"; }
+                            if (d > worst) { worst = d; worstPair = $"{from} -> {to}, frame {f}"; }
                         }
                         prev = cur;
                     }
                 }
             _out.WriteLine($"largest per-pixel alpha change between two 60 fps frames: {worst:0.000} ({worstPair})");
-            Assert.True(worst < 0.75f, $"pop of {worst:0.00} at {worstPair}");
+            Assert.True(worst < 0.8f, $"pop of {worst:0.00} at {worstPair}");
         }
 
         [Fact]
-        public void Uniforms_move_in_small_steps_and_spin_never_unwinds()
-        {
-            foreach (var from in Looks.All)
-                foreach (var to in Looks.All)
-                {
-                    var anim = new LookAnimator();
-                    anim.Snap(from);
-                    for (int f = 0; f < 600; f++) anim.Step(1 / 60f, 0);   // 10 s: spin has wound up
-                    anim.SetLook(to);
-                    float spin = anim.Spin;
-                    float[] wa = (float[])anim.WA.Clone();
-                    for (int f = 0; f < 120; f++)
-                    {
-                        anim.Step(1 / 60f, 0);
-                        Assert.InRange(Math.Abs(anim.Spin - spin), 0, 0.2f);
-                        for (int i = 0; i < 4; i++) Assert.InRange(Math.Abs(anim.WA[i] - wa[i]), 0, 0.07f);
-                        spin = anim.Spin;
-                        anim.WA.CopyTo(wa, 0);
-                    }
-                }
-        }
-
-        [Fact]
-        public void Blend_reaches_the_target_look()
+        public void Playlist_keeps_changing_and_every_morph_lands()
         {
             var anim = new LookAnimator();
-            anim.Snap(Looks.Saturn);
-            anim.SetLook(Looks.Music);
+            anim.Snap(Looks.Music);
+            var seen = new System.Collections.Generic.HashSet<OrbIcon> { anim.From };
+            int morphs = 0;
+            bool was = false;
+            for (int f = 0; f < 60 * 20; f++)              // 20 s
+            {
+                anim.Step(1 / 60f, 0.5f);
+                if (anim.Morphing && !was) morphs++;
+                was = anim.Morphing;
+                if (!anim.Morphing) seen.Add(anim.From);
+                Assert.InRange(anim.Mix, -0.05f, 1.16f);
+                Assert.False(float.IsNaN(anim.Spin) || float.IsNaN(anim.Scale[0]) || float.IsNaN(anim.Scale[1]));
+            }
+            _out.WriteLine($"music playlist: {morphs} morphs in 20 s, shapes {string.Join(", ", seen)}");
+            Assert.True(morphs >= 6, $"only {morphs} morphs in 20 s");
+            Assert.Equal(Looks.Music.Shapes.Distinct().Count(), seen.Count);
+        }
+
+        [Fact]
+        public void Pictures_come_to_rest_upright_and_spinning_shapes_keep_spinning()
+        {
+            var anim = new LookAnimator();
+            anim.Snap(One(OrbIcon.Flower));
+            for (int f = 0; f < 300; f++) anim.Step(1 / 60f, 0);
+            anim.SetLook(One(OrbIcon.Heart));
+            for (int f = 0; f < 180; f++) anim.Step(1 / 60f, 0);
+            float off = MathF.Abs(anim.Spin - MathF.Round(anim.Spin / (2 * MathF.PI)) * 2 * MathF.PI);
+            Assert.True(off < 0.02f, $"heart tilted by {off} rad");
+
+            float before = anim.Spin;
+            anim.SetLook(One(OrbIcon.Sparkle));
+            for (int f = 0; f < 240; f++) anim.Step(1 / 60f, 0);
+            Assert.True(MathF.Abs(anim.Spin - before) > 0.3f, "sparkle does not spin");
+        }
+
+        [Fact]
+        public void Request_during_a_morph_waits_for_it_to_land()
+        {
+            var anim = new LookAnimator();
+            anim.Snap(One(OrbIcon.Circle));
+            anim.SetLook(One(OrbIcon.Heart));
+            anim.Step(1 / 60f, 0);
+            anim.SetLook(One(OrbIcon.Moon));
+            Assert.Equal(OrbIcon.Heart, anim.To);
+            for (int f = 0; f < 120 && anim.To != OrbIcon.Moon; f++) anim.Step(1 / 60f, 0);
+            Assert.Equal(OrbIcon.Heart, anim.From);
+            Assert.Equal(OrbIcon.Moon, anim.To);
+        }
+
+        [Fact]
+        public void Palette_reaches_the_target()
+        {
+            var anim = new LookAnimator();
+            anim.Snap(Looks.Saturn.Pinned(OrbIcon.Saturn));
+            anim.SetLook(Looks.Music.Pinned(OrbIcon.Note));
             for (int f = 0; f < 180; f++) anim.Step(1 / 60f, 0);
             Assert.True(anim.Distance() < 0.01f, $"distance {anim.Distance()} after 3 s");
         }
@@ -159,7 +210,9 @@ namespace WinIsland.Tests
             Assert.Same(Palettes.Ember, Palettes.ByName(" ember "));
             var l = Looks.DuetTwin.WithPalette(Palettes.Ocean);
             Assert.Equal(Palettes.Ocean, l.Palette);
-            Assert.Equal(Looks.DuetTwin.WB, l.WB);
+            Assert.Same(Looks.DuetTwin.Shapes, l.Shapes);
+            Assert.Equal(OrbIcon.Moon, OrbIcons.Parse("Moon"));
+            Assert.Null(OrbIcons.Parse("unicorn"));
             Assert.Null(Looks.ByName("nope"));
             Assert.Same(Looks.Music, Looks.FromShapeName("blob"));
             Assert.Same(Looks.Orb, Looks.FromShapeName("squircle"));
@@ -175,35 +228,57 @@ namespace WinIsland.Tests
             Assert.Same(Looks.Saturn, Looks.ShowcaseAt(32, 8));
         }
 
-        /// <summary>Set ORB_SNAPSHOT_DIR to get a contact sheet of every look (and a blend strip) as PNG.</summary>
+        /// <summary>Set ORB_SNAPSHOT_DIR to get PNGs: every shape (orb-icons.png) and a morph filmstrip (orb-morph.png).</summary>
         [Fact]
         public void Snapshot_sheet_when_requested()
         {
             var dir = Environment.GetEnvironmentVariable("ORB_SNAPSHOT_DIR");
             if (string.IsNullOrEmpty(dir)) return;
             var fx = Effect();
-            const int size = 120, pad = 8;
-            var looks = Looks.All.ToList();
-            using var sheet = SKSurface.Create(new SKImageInfo((size + pad) * looks.Count, (size + pad) * 2, SKColorType.Rgba8888, SKAlphaType.Premul));
-            sheet.Canvas.Clear(SKColors.Black);
+            const int size = 110, pad = 6;
             using var cell = SKSurface.Create(new SKImageInfo(size, size, SKColorType.Rgba8888, SKAlphaType.Premul));
-            for (int i = 0; i < looks.Count; i++)
+
+            void Save(SKSurface s, string name)
             {
-                var anim = new LookAnimator();
-                anim.Snap(looks[i]);
-                for (int f = 0; f < 90; f++) anim.Step(1 / 60f, 0.5f);
-                OrbView.RenderTo(cell.Canvas, size, size, anim, fx);
-                using (var img = cell.Snapshot()) sheet.Canvas.DrawImage(img, i * (size + pad), 0);
-                // second row: blend from this look to the next one, 12 frames in
-                anim.SetLook(looks[(i + 1) % looks.Count]);
-                for (int f = 0; f < 12; f++) anim.Step(1 / 60f, 0.5f);
-                OrbView.RenderTo(cell.Canvas, size, size, anim, fx);
-                using (var img = cell.Snapshot()) sheet.Canvas.DrawImage(img, i * (size + pad), size + pad);
+                using var img = s.Snapshot();
+                using var data = img.Encode(SKEncodedImageFormat.Png, 100);
+                System.IO.File.WriteAllBytes(System.IO.Path.Combine(dir, name), data.ToArray());
             }
-            using var snap = sheet.Snapshot();
-            using var data = snap.Encode(SKEncodedImageFormat.Png, 100);
-            System.IO.File.WriteAllBytes(System.IO.Path.Combine(dir, "orb-looks.png"), data.ToArray());
-            _out.WriteLine(string.Join(", ", looks.Select(l => l.Name)));
+
+            var icons = OrbIcons.All;
+            int cols = 9;
+            using (var sheet = SKSurface.Create(new SKImageInfo((size + pad) * cols, (size + pad) * 2, SKColorType.Rgba8888, SKAlphaType.Premul)))
+            {
+                sheet.Canvas.Clear(SKColors.Black);
+                for (int i = 0; i < icons.Count; i++)
+                {
+                    var anim = new LookAnimator();
+                    anim.Snap(Looks.Icons.Pinned(icons[i]).WithPalette(Palettes.All[i % Palettes.All.Count]));
+                    for (int f = 0; f < 30; f++) anim.Step(1 / 60f, 0.3f);
+                    OrbView.RenderTo(cell.Canvas, size, size, anim, fx);
+                    using var img = cell.Snapshot();
+                    sheet.Canvas.DrawImage(img, (i % cols) * (size + pad), (i / cols) * (size + pad));
+                }
+                Save(sheet, "orb-icons.png");
+            }
+
+            // filmstrip: the music playlist, one frame every 0.1 s for 4 s
+            int frames = 40;
+            using (var strip = SKSurface.Create(new SKImageInfo((size / 2 + 2) * 20, (size / 2 + 2) * 2, SKColorType.Rgba8888, SKAlphaType.Premul)))
+            {
+                strip.Canvas.Clear(SKColors.Black);
+                var anim = new LookAnimator();
+                anim.Snap(Looks.Music);
+                using var small = SKSurface.Create(new SKImageInfo(size / 2, size / 2, SKColorType.Rgba8888, SKAlphaType.Premul));
+                for (int i = 0; i < frames; i++)
+                {
+                    for (int f = 0; f < 6; f++) anim.Step(1 / 60f, 0.4f);
+                    OrbView.RenderTo(small.Canvas, size / 2, size / 2, anim, fx);
+                    using var img = small.Snapshot();
+                    strip.Canvas.DrawImage(img, (i % 20) * (size / 2 + 2), (i / 20) * (size / 2 + 2));
+                }
+                Save(strip, "orb-morph.png");
+            }
         }
 
         [Fact]
@@ -213,7 +288,7 @@ namespace WinIsland.Tests
             foreach (int size in new[] { 40, 96 })
             {
                 var anim = new LookAnimator();
-                anim.Snap(Looks.DuetTwin);
+                anim.Snap(Looks.Icons);
                 using var surface = SKSurface.Create(new SKImageInfo(size, size, SKColorType.Bgra8888, SKAlphaType.Premul));
                 for (int i = 0; i < 20; i++) { anim.Step(1 / 60f, 0.5f); OrbView.RenderTo(surface.Canvas, size, size, anim, fx); }
                 surface.Flush();

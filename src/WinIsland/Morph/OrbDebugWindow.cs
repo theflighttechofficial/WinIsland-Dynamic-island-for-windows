@@ -27,7 +27,7 @@ namespace WinIsland.Morph
         private readonly DispatcherTimer _timer;
         private readonly Slider _level;
         private readonly CheckBox _autoLevel, _showcase, _drive;
-        private readonly ComboBox _looks, _palettes, _shapes, _sizes;
+        private readonly ComboBox _looks, _palettes, _shapes, _sizes, _icons;
         private readonly Func<string> _liveStatus;
         private double _autoPhase, _showcaseStart;
         private bool _syncing;
@@ -40,7 +40,7 @@ namespace WinIsland.Morph
             _liveStatus = liveStatus;
             Title = "WinIsland · Orb debug";
             Width = 700;
-            Height = 640;
+            Height = 700;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             Background = new SolidColorBrush(Color.FromRgb(0x12, 0x12, 0x14));
             Foreground = Brushes.White;
@@ -102,6 +102,9 @@ namespace WinIsland.Morph
             panel.Children.Add(Header("Look"));
             _looks = Combo(FromState, Looks.All, l => l.Name);
             panel.Children.Add(_looks);
+            panel.Children.Add(Header("Icon"));
+            _icons = Combo("(cycle the look's playlist)", OrbIcons.All, OrbIcons.Name);
+            panel.Children.Add(_icons);
             panel.Children.Add(Header("Palette"));
             _palettes = Combo(OwnPalette, Palettes.All, p => p.Name);
             panel.Children.Add(_palettes);
@@ -136,6 +139,7 @@ namespace WinIsland.Morph
             _drive.Unchecked += (o, e) => Drive?.Invoke(false, _machine.Current, _machine.CurrentShape, CurrentLook(), 0);
             _looks.SelectionChanged += (o, e) => Push();
             _palettes.SelectionChanged += (o, e) => Push();
+            _icons.SelectionChanged += (o, e) => Push();
             _orb.Level = _level.Value;
             _machine.Changed += (state, shape) =>
             {
@@ -172,7 +176,9 @@ namespace WinIsland.Morph
                 look = Looks.ShowcaseAt(Environment.TickCount64 / 1000.0 - _showcaseStart, 8);
             else
                 look = Looks.ByName(_looks.SelectedItem as string) ?? Looks.ForState(_machine.Current, null);
-            return look.WithPalette(Palettes.ByName(_palettes.SelectedItem as string));
+            look = look.WithPalette(Palettes.ByName(_palettes.SelectedItem as string));
+            var pin = OrbIcons.Parse(_icons.SelectedItem as string);
+            return pin is OrbIcon i ? look.Pinned(i) : look;
         }
 
         private void Push()
@@ -194,7 +200,9 @@ namespace WinIsland.Morph
 
         private void UpdateStatus()
         {
-            string look = _orb is OrbView v ? $"{v.Anim.Target.Name}  blend {v.Anim.Distance():0.000}" : "(path orb)";
+            string look = _orb is OrbView v
+                ? $"{v.Anim.Target.Name}\nshape {OrbIcons.Name(v.Anim.From)}{(v.Anim.Morphing ? " -> " + OrbIcons.Name(v.Anim.To) + $" {v.Anim.Mix:0.00}" : "")}"
+                : "(path orb)";
             _status.Text = $"state {_machine.Current}   look {look}\n" +
                            $"level {_level.Value:0.00}   {_orb.MeasuredFps:0} fps   {(_orb is OrbView ? "shader" : "path")}";
             if (_liveStatus != null) _live.Text = _liveStatus();

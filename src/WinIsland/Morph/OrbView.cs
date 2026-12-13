@@ -120,8 +120,11 @@ namespace WinIsland.Morph
             _u["iTime"] = Anim.Time;
             _u["iLevel"] = Anim.Level;
             _u["iSpin"] = Anim.Spin;
-            _u["wA"] = Anim.WA;
-            _u["wB"] = Anim.WB;
+            _u["iA"] = (float)Anim.From;
+            _u["iB"] = (float)Anim.To;
+            _u["iMix"] = Anim.Morphing ? Anim.Mix : 0f;
+            _u["iRing"] = Anim.Ring;
+            _u["iScale"] = Anim.Scale;
             _u["c0"] = Anim.Pal[0];
             _u["c1"] = Anim.Pal[1];
             _u["c2"] = Anim.Pal[2];
@@ -142,8 +145,11 @@ namespace WinIsland.Morph
                 ["iTime"] = anim.Time,
                 ["iLevel"] = anim.Level,
                 ["iSpin"] = anim.Spin,
-                ["wA"] = anim.WA,
-                ["wB"] = anim.WB,
+                ["iA"] = (float)anim.From,
+                ["iB"] = (float)anim.To,
+                ["iMix"] = anim.Morphing ? anim.Mix : 0f,
+                ["iRing"] = anim.Ring,
+                ["iScale"] = anim.Scale,
                 ["c0"] = anim.Pal[0],
                 ["c1"] = anim.Pal[1],
                 ["c2"] = anim.Pal[2],
