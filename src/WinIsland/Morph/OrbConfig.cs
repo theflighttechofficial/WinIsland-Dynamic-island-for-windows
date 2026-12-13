@@ -17,6 +17,8 @@ namespace WinIsland.Morph
         public string Look { get; set; }
         /// <summary>Palette name (see Palettes) applied on top of the look.</summary>
         public string Palette { get; set; }
+        /// <summary>Own playlist of shader shapes/icons (see OrbIcon), replacing the look's playlist.</summary>
+        public List<string> Icons { get; set; }
         public string State { get; set; }
     }
 
@@ -65,7 +67,8 @@ namespace WinIsland.Morph
                 new() { Process = "msedge", Shape = "squircle", Look = "orb" },
                 new() { Process = "firefox", Shape = "squircle", Look = "orb" },
                 new() { Process = "brave", Shape = "squircle", Look = "orb" },
-                new() { Process = "spotify", Shape = "blob", Look = "music" },
+                new() { Process = "spotify", Shape = "blob", Look = "music",
+                        Icons = new List<string> { "note", "heart", "play", "blob", "wave" } },
                 new() { Process = "obsidian", Shape = "circle", Look = "saturn" },
                 new() { Process = "notion", Shape = "circle", Look = "saturn" },
                 new() { Process = "explorer", Shape = "circle", Look = "orb", Palette = "moon" },
@@ -182,6 +185,9 @@ namespace WinIsland.Morph
                 if (r.Look != null && Looks.ByName(r.Look) == null) problems.Add($"apps[{i}] unknown look '{r.Look}'");
                 if (r.Palette != null && Palettes.ByName(r.Palette) == null) problems.Add($"apps[{i}] unknown palette '{r.Palette}'");
                 if (r.State != null && !TryParseState(r.State, out _)) problems.Add($"apps[{i}] unknown state '{r.State}'");
+                if (r.Icons != null)
+                    foreach (var n in r.Icons)
+                        if (OrbIcons.Parse(n) == null) problems.Add($"apps[{i}] unknown icon '{n}'");
             }
             return problems;
         }
@@ -194,8 +200,12 @@ namespace WinIsland.Morph
             if (rule == null) return null;
             var look = Looks.ByName(rule.Look) ?? Looks.FromShapeName(rule.Shape);
             var pal = Palettes.ByName(rule.Palette);
-            if (look == null && pal != null) look = Looks.Orb;
-            return look?.WithPalette(pal);
+            var icons = new List<OrbIcon>();
+            if (rule.Icons != null)
+                foreach (var n in rule.Icons)
+                    if (OrbIcons.Parse(n) is OrbIcon ic) icons.Add(ic);
+            if (look == null && (pal != null || icons.Count > 0)) look = Looks.Orb;
+            return look?.WithShapes(icons).WithPalette(pal);
         }
 
         public static bool TryParseState(string name, out OrbState state)

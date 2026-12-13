@@ -345,7 +345,7 @@ namespace WinIsland.Tests
             Assert.Null(err);
             Assert.False(c.UseShader);
             var look = OrbConfig.LookFor(c.Match("code", ""));
-            Assert.Equal(Looks.Saturn.WB, look.WB);
+            Assert.Same(Looks.Saturn.Shapes, look.Shapes);
             Assert.Equal(Palettes.Ocean, look.Palette);
         }
 
@@ -355,6 +355,16 @@ namespace WinIsland.Tests
             var c = OrbConfig.Parse("{\n  \"apps\": [\n    { \"process\": \"code\" \n  ]\n}", out var err);
             Assert.Null(c);
             Assert.StartsWith("line ", err);
+        }
+
+        [Fact]
+        public void Rule_icons_replace_the_playlist()
+        {
+            var c = OrbConfig.Parse(@"{ ""apps"": [ { ""process"": ""code"", ""look"": ""saturn"", ""icons"": [""heart"", ""NOTE"", ""nope""] } ] }", out _);
+            var look = OrbConfig.LookFor(c.Match("code", ""));
+            Assert.Equal(new[] { OrbIcon.Heart, OrbIcon.Note }, look.Shapes);
+            Assert.Equal(Palettes.Saturn, look.Palette);
+            Assert.Contains(c.Validate(), p => p.Contains("nope"));
         }
 
         [Fact]
