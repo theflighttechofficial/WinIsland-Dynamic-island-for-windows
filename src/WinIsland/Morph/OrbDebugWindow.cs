@@ -25,12 +25,19 @@ namespace WinIsland.Morph
         private readonly CheckBox _autoLevel;
         private double _autoPhase;
         private bool _syncing;
+        private readonly CheckBox _drive;
+        private readonly TextBlock _live;
+        private readonly Func<string> _liveStatus;
 
-        public OrbDebugWindow()
+        /// <summary>(drive island orb?, state, shape, level). Raised on every change while driving, and once when it stops.</summary>
+        public event Action<bool, OrbState, OrbShape, double> Drive;
+
+        public OrbDebugWindow(Func<string> liveStatus = null)
         {
+            _liveStatus = liveStatus;
             Title = "WinIsland · Orb debug";
             Width = 640;
-            Height = 460;
+            Height = 560;
             ResizeMode = ResizeMode.CanResize;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             Background = new SolidColorBrush(Color.FromRgb(0x12, 0x12, 0x14));
@@ -45,6 +52,7 @@ namespace WinIsland.Morph
             // left: the orb on an island-black card, plus status
             var left = new Grid();
             left.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            left.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             left.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             var card = new Border
             {
@@ -64,6 +72,16 @@ namespace WinIsland.Morph
             };
             Grid.SetRow(_status, 1);
             left.Children.Add(_status);
+            _live = new TextBlock
+            {
+                Foreground = new SolidColorBrush(Color.FromRgb(0x30, 0xD1, 0x58)),
+                FontFamily = new FontFamily("Consolas"),
+                FontSize = 12,
+                Margin = new Thickness(2, 8, 16, 0),
+                TextWrapping = TextWrapping.NoWrap,
+            };
+            Grid.SetRow(_live, 2);
+            left.Children.Add(_live);
             root.Children.Add(left);
 
             // right: controls
@@ -103,10 +121,14 @@ namespace WinIsland.Morph
 
             panel.Children.Add(Header("Level"));
             _level = new Slider { Minimum = 0, Maximum = 1, Value = 0.3, SmallChange = 0.05, LargeChange = 0.2 };
-            _level.ValueChanged += (o, e) => _orb.Level = _level.Value;
+            _level.ValueChanged += (o, e) => { _orb.Level = _level.Value; RaiseDrive(); };
             panel.Children.Add(_level);
             _autoLevel = new CheckBox { Content = "Fake beat (drives Level)", Foreground = Brushes.White, Margin = new Thickness(0, 6, 0, 0) };
             panel.Children.Add(_autoLevel);
+            _drive = new CheckBox { Content = "Drive island orb", Foreground = Brushes.White, Margin = new Thickness(0, 10, 0, 0) };
+            _drive.Checked += (o, e) => RaiseDrive();
+            _drive.Unchecked += (o, e) => Drive?.Invoke(false, _machine.Current, _machine.CurrentShape, 0);
+            panel.Children.Add(_drive);
             root.Children.Add(panel);
 
             Content = root;
@@ -119,6 +141,7 @@ namespace WinIsland.Morph
                 _syncing = true;
                 foreach (var kv in _toggles) kv.Value.IsChecked = _machine.IsActive(kv.Key);
                 _syncing = false;
+                RaiseDrive();
             };
             _machine.Evaluate();
 
@@ -134,12 +157,19 @@ namespace WinIsland.Morph
                     double beat = Math.Pow(Math.Max(0, Math.Sin(_autoPhase * Math.PI * 2 * 2.0)), 8); // 120 bpm kick
                     _level.Value = Math.Clamp(0.15 + 0.8 * beat, 0, 1);
                 }
+                if (ticks % 4 == 0 && _liveStatus != null) _live.Text = _liveStatus();
                 if (ticks % 4 == 0)
                     _status.Text = $"state {_machine.Current}   shape {_machine.CurrentShape.Name}\n" +
                                    $"level {_orb.Engine.Level:0.00}  err {_orb.Engine.MaxError():0.000}  {_orb.MeasuredFps:0} fps";
             };
             _timer.Start();
             Closed += (o, e) => { _timer.Stop(); _orb.Active = false; };
+        }
+
+        private void RaiseDrive()
+        {
+            if (_drive != null && _drive.IsChecked == true)
+                Drive?.Invoke(true, _machine.Current, _machine.CurrentShape, _level.Value);
         }
 
         private static TextBlock Header(string text) => new()

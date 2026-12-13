@@ -55,7 +55,8 @@ namespace WinIsland
             _shift = new Spring(0);
             _bubble = new Spring(0, 0.002);
             _hudValue = new Spring(0, 0.001);
-            AllSprings = new[] { _w, _h, _r, _shift, _bubble, _hudValue };
+            _orbShow = new Spring(0, 0.002);
+            AllSprings = new[] { _w, _h, _r, _shift, _bubble, _hudValue, _orbShow };
 
             // Each layer gets its own spring-driven fade/scale/blur state.
             foreach (var layer in IslandContent.Children.OfType<Grid>())
@@ -124,6 +125,7 @@ namespace WinIsland
                 v.Layer.Width = v.W;
                 v.Layer.Height = v.H;
             }
+            AddOrbSlot(ih);
 
             Bubble.Width = Bubble.Height = ih;
             Bubble.CornerRadius = _notch ? new CornerRadius(0, 0, ih / 2, ih / 2) : new CornerRadius(ih / 2);
@@ -197,6 +199,7 @@ namespace WinIsland
             _w.SetTarget(tw);
             _h.SetTarget(th);
             _r.SetTarget(tr);
+            _orbShow.SetTarget(OrbShownFor(key) ? 1 : 0);
 
             bool hidden = key == "hidden";
             if (hidden != _isHidden)
@@ -215,6 +218,7 @@ namespace WinIsland
 
             if (key != _currentKey)
             {
+                OrbOnViewChange(_currentKey, key);
                 _currentKey = key;
                 if (key == "compact.media") CmMarquee.Queue();
                 if (key == "expanded.media") EmMarquee.Queue();
@@ -364,16 +368,18 @@ namespace WinIsland
             IslandContent.Height = ch;
             HudBar.Value = Math.Max(0, Math.Min(1, _hudValue.Value));
 
+            double orbShift = LayoutOrb(ch);
             foreach (UIElement child in IslandContent.Children)
             {
                 if (!(child is FrameworkElement fe) || fe.Visibility != Visibility.Visible) continue;
+                if (fe == IslandOrb) continue;
                 if (fe == PageDots)
                 {
                     Canvas.SetLeft(fe, (cw - fe.ActualWidth) / 2);
                     Canvas.SetTop(fe, ch - 15);
                     continue;
                 }
-                Canvas.SetLeft(fe, (cw - fe.Width) / 2);
+                Canvas.SetLeft(fe, (cw - fe.Width) / 2 + (_orbLayers.Contains(fe) ? orbShift : 0));
                 double top;
                 if (fe.Height <= S.IdleHeight + 1)
                     top = (Math.Min(ch, fe.Height + 4) - fe.Height) / 2;   // compact rows stay in the top band

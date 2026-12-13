@@ -280,12 +280,15 @@ namespace WinIsland
 
             _vizTimer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(33) };
             _vizTimer.Tick += (s, e) => OnVisualizerTick();
+
+            InitOrb();
         }
 
         private void DisposeServices()
         {
             _clockTimer?.Stop();
             _vizTimer?.Stop();
+            DisposeOrb();
             _spectrum?.Stop();
             _downloads?.Dispose();
             _captions?.Stop();
