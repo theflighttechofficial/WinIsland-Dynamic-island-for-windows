@@ -31,19 +31,27 @@ namespace WinIsland.Morph
             if (!s_compiled)
             {
                 s_compiled = true;
-                try
-                {
-                    s_effect = SKRuntimeEffect.CreateShader(OrbShader.Source, out s_error);
-                    if (s_effect == null && string.IsNullOrEmpty(s_error)) s_error = "CreateShader returned null";
-                }
-                catch (Exception ex)   // missing libSkiaSharp.dll lands here (DllNotFoundException / TypeInitializationException)
-                {
-                    s_effect = null;
-                    s_error = ex.GetBaseException().GetType().Name + ": " + ex.GetBaseException().Message;
-                }
+                s_effect = CompileSource(OrbShader.Source, out s_error);
             }
             error = s_error;
             return s_effect;
+        }
+
+        /// <summary>Compiles SkSL without caching. Never throws: a missing libSkiaSharp.dll
+        /// (DllNotFoundException / TypeInitializationException) is reported like a compile error.</summary>
+        public static SKRuntimeEffect CompileSource(string source, out string error)
+        {
+            try
+            {
+                var fx = SKRuntimeEffect.CreateShader(source, out error);
+                if (fx == null && string.IsNullOrEmpty(error)) error = "CreateShader returned null";
+                return fx;
+            }
+            catch (Exception ex)
+            {
+                error = ex.GetBaseException().GetType().Name + ": " + ex.GetBaseException().Message;
+                return null;
+            }
         }
 
         /// <summary>The shader orb, or null (with the reason) when the shader or Skia is unavailable.</summary>

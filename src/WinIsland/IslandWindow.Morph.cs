@@ -61,6 +61,7 @@ namespace WinIsland
             // Each layer gets its own spring-driven fade/scale/blur state.
             foreach (var layer in IslandContent.Children.OfType<Grid>())
             {
+                if (layer == IslandOrbHost) continue;   // the orb host is not a content layer
                 bool row = layer.Name.StartsWith("LayerCompact") || layer == LayerIdle || layer == LayerHud || layer == LayerAlertCompact || layer == LayerUnlock;
                 // compact rows grow from their centre; big views unfold downward from the pill
                 layer.RenderTransformOrigin = row ? new Point(0.5, 0.5) : new Point(0.5, 0.08);
@@ -372,7 +373,7 @@ namespace WinIsland
             foreach (UIElement child in IslandContent.Children)
             {
                 if (!(child is FrameworkElement fe) || fe.Visibility != Visibility.Visible) continue;
-                if (fe == IslandOrb) continue;
+                if (fe == IslandOrbHost) continue;
                 if (fe == PageDots)
                 {
                     Canvas.SetLeft(fe, (cw - fe.ActualWidth) / 2);

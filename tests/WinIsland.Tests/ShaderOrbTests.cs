@@ -40,6 +40,14 @@ namespace WinIsland.Tests
         }
 
         [Fact]
+        public void Broken_sksl_returns_null_with_the_error_text()
+        {
+            var fx = OrbView.CompileSource("half4 main(float2 p) { return undefinedThing; }", out var err);
+            Assert.Null(fx);
+            Assert.Contains("undefinedThing", err);
+        }
+
+        [Fact]
         public void Every_look_draws_a_solid_centre_and_a_clear_corner()
         {
             var fx = Effect();

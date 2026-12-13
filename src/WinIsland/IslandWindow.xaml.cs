@@ -129,7 +129,7 @@ namespace WinIsland
             {
                 _orbDebug = new Morph.OrbDebugWindow(OrbLiveStatus);
                 _orbDebug.Drive += OnOrbDebugDrive;
-                _orbDebug.Closed += (s, e) => { _orbDebug = null; OnOrbDebugDrive(false, default, null, 0); };
+                _orbDebug.Closed += (s, e) => { _orbDebug = null; OnOrbDebugDrive(false, default, null, null, 0); };
                 _orbDebug.Show();
             }
             _orbDebug.Activate();
