@@ -3,7 +3,6 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Shapes;
-using System.Windows.Threading;
 
 namespace WinIsland.Morph
 {
@@ -12,24 +11,15 @@ namespace WinIsland.Morph
     /// drawn as cubic Beziers into one reused StreamGeometry). Rendering only: what shape to show is
     /// decided by whoever calls <see cref="SetShape"/> (normally the OrbStateMachine).
     /// </summary>
-    public sealed class MorphOrb : FrameworkElement
+    public sealed class MorphOrb : FrameworkElement, IOrbRenderer
     {
         private readonly MorphEngine _engine = new();
         private readonly Point[] _pts = new Point[MorphEngine.N];
         private readonly StreamGeometry _geo = new();
         private readonly Path _path;
         private readonly GradientStop _inner, _outer;
-        private readonly DispatcherTimer _slowTimer;
-        private readonly System.Diagnostics.Stopwatch _clock = System.Diagnostics.Stopwatch.StartNew();
-
-        private bool _hooked, _snapped;
-        private double _lastTick = -1, _lastStep = -1;
-        private int _maxFps = 60;
-        private bool _lowPower;
-
-        // fps counter for the debug panel
-        private int _frames;
-        private double _fpsWindowStart;
+        private readonly OrbFrameClock _frameClock;
+        private bool _snapped;
 
         public MorphOrb()
         {
@@ -47,45 +37,29 @@ namespace WinIsland.Morph
             AddVisualChild(_path);
             AddLogicalChild(_path);
 
-            _slowTimer = new DispatcherTimer(DispatcherPriority.Render);
-            _slowTimer.Tick += (s, e) => Tick(_clock.Elapsed.TotalSeconds);
-
+            _frameClock = new OrbFrameClock(this, Tick);
             ApplyTint(_engine.Target, animate: false);
-
-            IsVisibleChanged += (s, e) => UpdateHook();
-            Loaded += (s, e) => UpdateHook();
-            Unloaded += (s, e) => Unhook();
         }
 
         public MorphEngine Engine => _engine;
 
-        /// <summary>Frames per second actually drawn over the last second.</summary>
-        public double MeasuredFps { get; private set; }
+        public FrameworkElement Element => this;
+        public double SizeFactor => 1.0;
+        public double MeasuredFps => _frameClock.MeasuredFps;
 
         /// <summary>When false the orb stops rendering entirely (island hidden, fullscreen app in front).</summary>
-        public bool Active
-        {
-            get => _active;
-            set { if (_active == value) return; _active = value; UpdateHook(); }
-        }
-        private bool _active = true;
+        public bool Active { get => _frameClock.Active; set => _frameClock.Active = value; }
 
-        /// <summary>Frame cap while awake (from config, default 60).</summary>
-        public int MaxFps
-        {
-            get => _maxFps;
-            set { _maxFps = Math.Clamp(value, 5, 240); UpdateHook(); }
-        }
+        /// <summary>Frame cap while awake.</summary>
+        public int MaxFps { get => _frameClock.MaxFps; set => _frameClock.MaxFps = value; }
 
         /// <summary>Frame rate used in low-power mode (Sleep).</summary>
-        public int LowPowerFps { get; set; } = 15;
+        public int LowPowerFps { get => _frameClock.LowPowerFps; set => _frameClock.LowPowerFps = value; }
 
         /// <summary>Low-power mode drops to <see cref="LowPowerFps"/> on a timer instead of the compositor loop.</summary>
-        public bool LowPower
-        {
-            get => _lowPower;
-            set { if (_lowPower == value) return; _lowPower = value; Unhook(); UpdateHook(); }
-        }
+        public bool LowPower { get => _frameClock.LowPower; set => _frameClock.LowPower = value; }
+
+        public void Show(OrbShape shape, OrbLook look) => SetShape(shape);
 
         /// <summary>Audio / activity level 0..1. Smoothed inside the engine.</summary>
         public double Level
@@ -127,61 +101,11 @@ namespace WinIsland.Morph
 
         #region Loop
 
-        private void UpdateHook()
+        private void Tick(double dt)
         {
-            // the compositor clock and the stopwatch have different origins: restart timing on any switch
-            _lastStep = -1;
-            _fpsWindowStart = -1;
-            bool want = _active && IsVisible && IsLoaded;
-            if (!want) { Unhook(); return; }
-            if (_lowPower)
-            {
-                if (_hooked) { CompositionTarget.Rendering -= OnRendering; _hooked = false; }
-                _slowTimer.Interval = TimeSpan.FromSeconds(1.0 / Math.Max(1, LowPowerFps));
-                if (!_slowTimer.IsEnabled) { _lastTick = -1; _slowTimer.Start(); }
-            }
-            else
-            {
-                _slowTimer.Stop();
-                if (!_hooked) { _lastTick = -1; CompositionTarget.Rendering += OnRendering; _hooked = true; }
-            }
-        }
-
-        private void Unhook()
-        {
-            if (_hooked) { CompositionTarget.Rendering -= OnRendering; _hooked = false; }
-            _slowTimer.Stop();
-            MeasuredFps = 0;
-        }
-
-        private void OnRendering(object sender, EventArgs e)
-        {
-            double now = e is RenderingEventArgs re ? re.RenderingTime.TotalSeconds : _clock.Elapsed.TotalSeconds;
-            if (now == _lastTick) return;                 // WPF can fire twice per frame
-            _lastTick = now;
-            // frame cap: skip compositor frames that come sooner than 1/maxFps (5% slack for jitter)
-            if (_lastStep >= 0 && now - _lastStep < 0.95 / _maxFps) return;
-            Tick(now);
-        }
-
-        private void Tick(double now)
-        {
-            double dt = _lastStep < 0 ? 0 : now - _lastStep;
-            _lastStep = now;
-            if (_fpsWindowStart < 0) { _fpsWindowStart = now; _frames = 0; }
-            if (ActualWidth <= 0 || ActualHeight <= 0) return;
-
             if (!_snapped) { _engine.Snap(); _snapped = true; }
             _engine.Step(dt);
             Redraw();
-
-            _frames++;
-            if (now - _fpsWindowStart >= 1.0)
-            {
-                MeasuredFps = _frames / (now - _fpsWindowStart);
-                _frames = 0;
-                _fpsWindowStart = now;
-            }
         }
 
         private void Redraw()
