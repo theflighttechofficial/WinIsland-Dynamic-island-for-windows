@@ -318,3 +318,84 @@ namespace WinIsland.Tests
         }
     }
 }
+
+namespace WinIsland.Tests
+{
+    public class OrbConfigFileTests
+    {
+        [Fact]
+        public void Default_config_round_trips_through_json()
+        {
+            var json = OrbConfig.CreateDefault().ToJson();
+            var c = OrbConfig.Parse(json, out var err);
+            Assert.Null(err);
+            Assert.Equal(OrbConfig.CreateDefault().Apps.Count, c.Apps.Count);
+            Assert.Empty(c.Validate());
+            Assert.Contains("\"look\": \"duet-twin\"", json);
+        }
+
+        [Fact]
+        public void Parser_accepts_comments_trailing_commas_and_any_case()
+        {
+            var c = OrbConfig.Parse(@"{
+                // my rules
+                ""Apps"": [ { ""process"": ""code"", ""LOOK"": ""saturn"", ""palette"": ""ocean"", }, ],
+                ""renderer"": ""path"",
+            }", out var err);
+            Assert.Null(err);
+            Assert.False(c.UseShader);
+            var look = OrbConfig.LookFor(c.Match("code", ""));
+            Assert.Equal(Looks.Saturn.WB, look.WB);
+            Assert.Equal(Palettes.Ocean, look.Palette);
+        }
+
+        [Fact]
+        public void Broken_json_reports_the_line()
+        {
+            var c = OrbConfig.Parse("{\n  \"apps\": [\n    { \"process\": \"code\" \n  ]\n}", out var err);
+            Assert.Null(c);
+            Assert.StartsWith("line ", err);
+        }
+
+        [Fact]
+        public void Validate_names_typos()
+        {
+            var c = OrbConfig.Parse(@"{ ""apps"": [ { ""process"": ""code"", ""look"": ""saturnn"", ""palette"": ""blu"", ""state"": ""Party"" } ] }", out _);
+            var problems = c.Validate();
+            Assert.Contains(problems, p => p.Contains("saturnn"));
+            Assert.Contains(problems, p => p.Contains("blu"));
+            Assert.Contains(problems, p => p.Contains("Party"));
+        }
+
+        [Fact]
+        public void Values_are_clamped()
+        {
+            var c = OrbConfig.Parse(@"{ ""idleSeconds"": 1, ""sleepSeconds"": 2, ""maxFps"": 1000, ""showcaseCycleSeconds"": 0 }", out _);
+            Assert.Equal(5, c.IdleSeconds);
+            Assert.Equal(5, c.SleepSeconds);
+            Assert.Equal(240, c.MaxFps);
+            Assert.Equal(2, c.ShowcaseCycleSeconds);
+        }
+
+        [Fact]
+        public void Rule_look_resolution()
+        {
+            Assert.Same(Looks.Music, OrbConfig.LookFor(new OrbAppRule { Process = "x", Shape = "blob" }));
+            Assert.Equal(Palettes.Moon, OrbConfig.LookFor(new OrbAppRule { Process = "x", Palette = "moon" }).Palette);
+            Assert.Null(OrbConfig.LookFor(new OrbAppRule { Process = "x", State = "Call" }));
+            Assert.Null(OrbConfig.LookFor(null));
+        }
+
+        [Fact]
+        public void State_looks_match_the_brief()
+        {
+            Assert.Same(Looks.DuetIdle, Looks.ForState(OrbState.Idle, null));
+            Assert.Same(Looks.Sleep, Looks.ForState(OrbState.Sleep, null));
+            Assert.Same(Looks.Music, Looks.ForState(OrbState.MediaPlaying, null));
+            Assert.Same(Looks.Thinking, Looks.ForState(OrbState.Loading, null));
+            Assert.Same(Looks.Alert, Looks.ForState(OrbState.Notification, null));
+            Assert.Same(Looks.Call, Looks.ForState(OrbState.Call, null));
+            Assert.Same(Looks.Saturn, Looks.ForState(OrbState.AppContext, Looks.Saturn));
+        }
+    }
+}
